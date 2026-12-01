@@ -17,27 +17,27 @@ Storage, Edge Functions, Cron) · zod · Vitest · Phosphor icons · Vercel
 
 ## Local development
 
-Needs Node 22.17+, Docker and the [Supabase CLI](https://supabase.com/docs/guides/local-development).
+Needs Node 22.17+, pnpm, Docker and the [Supabase CLI](https://supabase.com/docs/guides/local-development).
 
 ```sh
-npm install
-npm run db:start        # local Supabase in Docker; applies supabase/migrations
+pnpm install
+pnpm db:start           # local Supabase in Docker; applies supabase/migrations
 cp .env.example .env    # fill PUBLIC_SUPABASE_URL and PUBLIC_SUPABASE_ANON_KEY from `supabase status`
-npm run dev             # http://localhost:5173
+pnpm dev                # http://localhost:5173
 ```
 
 Locally, sign-in emails never leave your machine. Open Mailpit at <http://127.0.0.1:54324> to click
 the link or copy the code.
 
-| Script                         | What it does                                              |
-| ------------------------------ | --------------------------------------------------------- |
-| `npm run dev`                  | Dev server                                                |
-| `npm run check`                | Type-check the app and the service worker                 |
-| `npm test`                     | Unit tests                                                |
-| `npm run build`                | Production build                                          |
-| `npm run db:start` / `db:stop` | Start or stop local Supabase                              |
-| `npm run db:reset`             | Recreate the local database from the migrations           |
-| `npm run db:types`             | Regenerate `src/lib/database.types.ts` from the local DB |
+| Script                       | What it does                                              |
+| ---------------------------- | --------------------------------------------------------- |
+| `pnpm dev`                   | Dev server                                                |
+| `pnpm check`                 | Type-check the app and the service worker                 |
+| `pnpm test`                  | Unit tests                                                |
+| `pnpm build`                 | Production build                                          |
+| `pnpm db:start` / `db:stop`  | Start or stop local Supabase                              |
+| `pnpm db:reset`              | Recreate the local database from the migrations           |
+| `pnpm db:types`              | Regenerate `src/lib/database.types.ts` from the local DB |
 
 ## How sign-in works
 
@@ -85,7 +85,7 @@ src/
   lib/
     auth.ts            session check and safe post-login redirects (unit tested)
     supabase.ts        browser client (for direct uploads to Storage)
-    database.types.ts  generated with `npm run db:types`
+    database.types.ts  generated with `pnpm db:types`
     components/        TabBar, PageHeader, EmptyState, Alert
   routes/
     login/, auth/      sign-in
