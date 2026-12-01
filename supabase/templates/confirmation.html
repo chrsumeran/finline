@@ -1,0 +1,18 @@
+<div style="font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; max-width: 420px; color: #0d2a35">
+  <h2 style="margin: 0 0 12px">Welcome to Betta Breeder</h2>
+  <p style="margin: 0 0 20px">Confirm your email to finish signing in.</p>
+  <p style="margin: 0 0 28px">
+    <a
+      href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email"
+      style="display: inline-block; padding: 14px 24px; border-radius: 14px; background: #0f7680; color: #ffffff; font-weight: 600; text-decoration: none"
+      >Confirm and sign in</a
+    >
+  </p>
+  <p style="margin: 0 0 8px">Using the app installed on your home screen? Enter this code there instead:</p>
+  <p style="margin: 0 0 28px; font-size: 30px; font-weight: 700; letter-spacing: 6px; font-family: ui-monospace, Menlo, monospace">
+    {{ .Token }}
+  </p>
+  <p style="margin: 0; font-size: 13px; color: #52707c">
+    The link and code expire in 1 hour. If you didn't ask to sign in, you can ignore this email.
+  </p>
+</div>
