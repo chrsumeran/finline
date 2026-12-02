@@ -1,13 +1,12 @@
 <script lang="ts">
-	import FishIcon from 'phosphor-svelte/lib/FishIcon';
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 </script>
 
-<PageHeader title="Fish" subtitle="Everyone in your fish room." />
+<PageHeader title="Fish" />
 
 <EmptyState
-	icon={FishIcon}
+	scene="fish"
 	title="No fish yet"
-	body="Each fish will get a profile with photos, traits, hidden genes and lineage."
+	body="Each betta will get a profile with its photos. The app will suggest color and fin tags, and you pick the right ones."
 />

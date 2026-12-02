@@ -1,11 +1,9 @@
 <script lang="ts">
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { page } from '$app/state';
-	import EnvelopeSimpleOpenIcon from 'phosphor-svelte/lib/EnvelopeSimpleOpenIcon';
-	import FishIcon from 'phosphor-svelte/lib/FishIcon';
-	import PaperPlaneTiltIcon from 'phosphor-svelte/lib/PaperPlaneTiltIcon';
-	import SignInIcon from 'phosphor-svelte/lib/SignInIcon';
 	import Alert from '#lib/components/Alert.svelte';
+	import Buddy from '#lib/components/Buddy.svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	import type { PageProps } from './$types';
 
 	let { form }: PageProps = $props();
@@ -31,94 +29,191 @@
 	<title>Sign in · Betta Breeder</title>
 </svelte:head>
 
-<main class="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-5 py-12">
-	<div class="mb-8 flex flex-col items-center text-center">
-		<span
-			class="mb-5 grid size-20 place-items-center rounded-[1.75rem] bg-accent text-accent-ink shadow-[0_12px_32px_-12px_var(--accent)]"
+<main class="flex min-h-dvh flex-col lg:flex-row">
+	<!-- The tank: light rays, plants and bubbles around the mascot. -->
+	<div
+		class="relative h-[clamp(15rem,46dvh,24.125rem)] shrink-0 overflow-hidden rounded-b-[3rem] bg-primary-soft lg:h-auto lg:min-h-dvh lg:flex-[1_1_32.5rem] lg:rounded-r-[3rem] lg:rounded-bl-none"
+	>
+		<svg
+			aria-hidden="true"
+			viewBox="0 0 390 386"
+			preserveAspectRatio="xMidYMax slice"
+			class="absolute inset-0 size-full lg:hidden"
 		>
-			<FishIcon size={44} weight="fill" />
-		</span>
-		<h1 class="text-3xl font-bold tracking-tight">Betta Breeder</h1>
-		<p class="mt-2 text-ink-muted">Your fish, spawns and care in one calm place.</p>
+			<path d="M70 0h46L60 386H0z" fill="#fff" opacity=".14" />
+			<path d="M190 0h30l-40 386h-60z" fill="#fff" opacity=".1" />
+			<path d="M300 0h40l40 386h-70z" fill="#fff" opacity=".12" />
+			<g class="fill-primary" opacity=".24">
+				<path d="M22 386c-6-60 2-118 30-160-4 56-6 108 0 160z" />
+				<path d="M50 386c4-44 16-86 42-118-10 40-16 80-14 118z" />
+				<path d="M8 386c-2-36 4-70 18-98-2 34 0 66 6 98z" />
+				<path d="M352 386c-4-74 6-140 30-196 0 64-4 130-2 196z" />
+				<path d="M330 386c-2-40 4-78 20-112 0 38-2 76 2 112z" />
+				<path d="M300 386c6-30 18-56 36-76-8 26-12 52-10 76z" />
+			</g>
+			<g fill="none" class="stroke-primary" stroke-width="2" opacity=".5">
+				<circle cx="292" cy="150" r="7" />
+				<circle cx="306" cy="122" r="4.5" />
+				<circle cx="298" cy="98" r="3" />
+				<circle cx="96" cy="118" r="5" />
+				<circle cx="104" cy="92" r="3" />
+			</g>
+			<g fill="none" class="stroke-primary" stroke-width="2" opacity=".35">
+				<circle cx="170" cy="34" r="6" />
+				<circle cx="184" cy="30" r="7.5" />
+				<circle cx="200" cy="33" r="6" />
+				<circle cx="214" cy="31" r="5" />
+				<circle cx="177" cy="45" r="4.5" />
+				<circle cx="193" cy="46" r="5" />
+				<circle cx="207" cy="44" r="4" />
+			</g>
+		</svg>
+		<svg
+			aria-hidden="true"
+			viewBox="0 0 720 900"
+			preserveAspectRatio="xMidYMid slice"
+			class="absolute inset-0 hidden size-full lg:block"
+		>
+			<path d="M120 0h90L110 900H0z" fill="#fff" opacity=".12" />
+			<path d="M330 0h56L310 900H210z" fill="#fff" opacity=".09" />
+			<path d="M540 0h80l80 900H560z" fill="#fff" opacity=".11" />
+			<g class="fill-primary" opacity=".22">
+				<path d="M40 900c-10-140 6-270 64-370-8 128-12 248 0 370z" />
+				<path d="M96 900c8-100 34-196 92-268-20 92-32 182-28 268z" />
+				<path d="M14 900c-4-84 8-160 40-224-4 78 0 152 12 224z" />
+				<path d="M660 900c-8-170 12-320 60-450 0 148-8 300-4 450z" />
+				<path d="M616 900c-4-92 8-178 40-256 0 88-4 174 4 256z" />
+				<path d="M560 900c12-70 36-130 72-176-16 60-24 120-20 176z" />
+			</g>
+			<g fill="none" class="stroke-primary" stroke-width="2.5" opacity=".45">
+				<circle cx="520" cy="330" r="12" />
+				<circle cx="540" cy="284" r="8" />
+				<circle cx="528" cy="246" r="5" />
+				<circle cx="190" cy="300" r="9" />
+				<circle cx="204" cy="258" r="5" />
+			</g>
+			<g fill="none" class="stroke-primary" stroke-width="2.5" opacity=".35">
+				<circle cx="316" cy="70" r="11" />
+				<circle cx="342" cy="64" r="14" />
+				<circle cx="372" cy="68" r="11" />
+				<circle cx="398" cy="66" r="9" />
+				<circle cx="330" cy="90" r="8" />
+				<circle cx="358" cy="92" r="9" />
+				<circle cx="386" cy="88" r="7" />
+			</g>
+		</svg>
+
+		<div
+			class="absolute top-[34%] left-1/2 w-[min(13.375rem,55%)] -translate-x-1/2 lg:top-[46%] lg:w-[min(20rem,70%)] lg:-translate-y-1/2"
+		>
+			<div class="motion-safe:animate-drift"><Buddy /></div>
+		</div>
+
+		<p
+			class="absolute inset-x-12 bottom-10 hidden text-lg leading-[26px] font-extrabold text-primary lg:block"
+		>
+			The same fish room on your phone and at your desk.
+		</p>
 	</div>
 
-	<div class="card p-6">
-		{#if step === 'email'}
-			<form method="POST" action="?/send" use:enhance={submit} class="flex flex-col gap-4">
-				<input type="hidden" name="next" value={next} />
-				{#if linkFailed && !form}
-					<Alert>That sign-in link has expired or was already used. Request a new one below.</Alert>
-				{/if}
-				<label class="flex flex-col gap-2">
-					<span class="font-medium">Email</span>
-					<input
-						class="field"
-						type="email"
-						name="email"
-						value={form?.email ?? ''}
-						autocomplete="email"
-						inputmode="email"
-						placeholder="you@example.com"
-						required
-					/>
-				</label>
-				{#if form?.error && form.step === 'email'}
-					<Alert>{form.error}</Alert>
-				{/if}
-				<button class="btn btn-primary w-full" disabled={pending}>
-					<PaperPlaneTiltIcon size={20} weight="bold" />
-					{pending ? 'Sending…' : 'Email me a sign-in link'}
-				</button>
-			</form>
-		{:else}
-			<div class="flex flex-col items-center text-center">
-				<span class="mb-3 grid size-14 place-items-center rounded-full bg-accent-soft text-accent">
-					<EnvelopeSimpleOpenIcon size={28} weight="duotone" />
-				</span>
-				<h2 class="text-xl font-semibold">Check your email</h2>
-				<p class="mt-1.5 text-ink-muted">
-					{form?.resent ? 'We sent a new link' : 'We sent a sign-in link'} to
-					<strong class="font-semibold break-all text-ink">{form?.email}</strong>. Open it on this
-					device, or enter the code from the email.
+	<div
+		class="flex flex-1 flex-col px-6 pt-[30px] pb-[max(1.75rem,env(safe-area-inset-bottom))] lg:flex-[1_1_27.5rem] lg:items-center lg:justify-center lg:px-8 lg:py-14"
+	>
+		<div class="mx-auto flex w-full max-w-md flex-col gap-[22px] lg:mx-0 lg:max-w-[400px] lg:gap-[26px]">
+			{#if step === 'email'}
+				<div class="flex flex-col gap-2 lg:gap-2.5">
+					<h1 class="text-h1 lg:text-display">Welcome to your fish room</h1>
+					<p class="text-body text-fg-muted lg:text-lg lg:leading-[27px]">
+						We'll email you a sign-in link. No password to remember.
+					</p>
+				</div>
+
+				<form method="POST" action="?/send" use:enhance={submit} class="flex flex-col gap-3.5">
+					<input type="hidden" name="next" value={next} />
+					{#if linkFailed && !form}
+						<Alert tone="warning">That sign-in link has expired or was already used. Request a new one below.</Alert>
+					{/if}
+					<div class="flex flex-col gap-2">
+						<label for="email" class="text-sm font-extrabold lg:text-[15px]">Email</label>
+						<div class="field">
+							<Icon name="email" size={22} />
+							<input
+								id="email"
+								type="email"
+								name="email"
+								value={form?.email ?? ''}
+								autocomplete="email"
+								inputmode="email"
+								placeholder="you@example.com"
+								required
+							/>
+						</div>
+					</div>
+					{#if form?.error && form.step === 'email'}
+						<Alert>{form.error}</Alert>
+					{/if}
+					<button class="btn btn-primary w-full" disabled={pending}>
+						{pending ? 'Sending…' : 'Send me a link'}
+					</button>
+				</form>
+
+				<p class="flex items-start gap-2.5 text-sm font-semibold text-fg-muted lg:text-[15px] lg:leading-[22px]">
+					<Icon name="drop" size={20} class="mt-px text-primary" />
+					<span>
+						<span class="lg:hidden">Open the email on this phone and tap the link.</span>
+						<span class="hidden lg:inline">Open the email on this computer and click the link.</span>
+						You'll land right back here.
+					</span>
 				</p>
-			</div>
+			{:else}
+				<div class="flex flex-col gap-2 lg:gap-2.5">
+					<h1 class="text-h1 lg:text-display">Check your email</h1>
+					<p class="text-body text-fg-muted lg:text-lg lg:leading-[27px]">
+						{form?.resent ? 'We sent a new link' : 'We sent a sign-in link'} to
+						<strong class="font-extrabold wrap-anywhere text-fg">{form?.email}</strong>. Open it on this device, or type
+						the code from the email.
+					</p>
+				</div>
 
-			<form method="POST" action="?/verify" use:enhance={submit} class="mt-6 flex flex-col gap-4">
-				<input type="hidden" name="email" value={form?.email} />
-				<input type="hidden" name="next" value={next} />
-				<label class="flex flex-col gap-2">
-					<span class="font-medium">Code</span>
-					<input
-						class="field text-center text-2xl font-semibold tracking-[0.35em]"
-						name="code"
-						inputmode="numeric"
-						autocomplete="one-time-code"
-						pattern="[0-9]*"
-						maxlength="10"
-						placeholder="000000"
-						required
-					/>
-				</label>
-				{#if form?.error}
-					<Alert>{form.error}</Alert>
-				{/if}
-				<button class="btn btn-primary w-full" disabled={pending}>
-					<SignInIcon size={20} weight="bold" />
-					{pending ? 'Checking…' : 'Sign in'}
-				</button>
-			</form>
-
-			<div class="mt-3 grid grid-cols-2 gap-3">
-				<form method="POST" action="?/send" use:enhance={submit}>
+				<form method="POST" action="?/verify" use:enhance={submit} class="flex flex-col gap-3.5">
 					<input type="hidden" name="email" value={form?.email} />
 					<input type="hidden" name="next" value={next} />
-					<input type="hidden" name="resend" value="1" />
-					<button class="btn btn-quiet w-full text-sm" disabled={pending}>Send new email</button>
+					<div class="flex flex-col gap-2">
+						<label for="code" class="text-sm font-extrabold lg:text-[15px]">Code</label>
+						<div class="field">
+							<input
+								id="code"
+								name="code"
+								class="text-center text-2xl font-black tracking-[0.35em] tabular-nums placeholder:text-field"
+								inputmode="numeric"
+								autocomplete="one-time-code"
+								pattern="[0-9]*"
+								maxlength="10"
+								placeholder="000000"
+								required
+							/>
+						</div>
+					</div>
+					{#if form?.error}
+						<Alert>{form.error}</Alert>
+					{/if}
+					<button class="btn btn-primary w-full" disabled={pending}>
+						{pending ? 'Checking…' : 'Sign in'}
+					</button>
 				</form>
-				<button type="button" class="btn btn-quiet w-full text-sm" onclick={() => (changingEmail = true)}>
-					Change email
-				</button>
-			</div>
-		{/if}
+
+				<div class="grid grid-cols-2 gap-3">
+					<form method="POST" action="?/send" use:enhance={submit}>
+						<input type="hidden" name="email" value={form?.email} />
+						<input type="hidden" name="next" value={next} />
+						<input type="hidden" name="resend" value="1" />
+						<button class="btn btn-sm btn-soft w-full" disabled={pending}>Send new email</button>
+					</form>
+					<button type="button" class="btn btn-sm btn-soft w-full" onclick={() => (changingEmail = true)}>
+						Change email
+					</button>
+				</div>
+			{/if}
+		</div>
 	</div>
 </main>

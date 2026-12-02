@@ -1,49 +1,35 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import ClipboardTextIcon from 'phosphor-svelte/lib/ClipboardTextIcon';
-	import EggCrackIcon from 'phosphor-svelte/lib/EggCrackIcon';
-	import FishIcon from 'phosphor-svelte/lib/FishIcon';
-	import GearSixIcon from 'phosphor-svelte/lib/GearSixIcon';
-	import HouseIcon from 'phosphor-svelte/lib/HouseIcon';
-
-	const tabs = [
-		{ href: '/', label: 'Home', icon: HouseIcon },
-		{ href: '/fish', label: 'Fish', icon: FishIcon },
-		{ href: '/spawns', label: 'Spawns', icon: EggCrackIcon },
-		{ href: '/logs', label: 'Logs', icon: ClipboardTextIcon },
-		{ href: '/settings', label: 'Settings', icon: GearSixIcon }
-	];
-
-	function isActive(href: string, pathname: string) {
-		return href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
-	}
+	import Icon from './Icon.svelte';
+	import { isActive, sections } from '#lib/nav.js';
 </script>
 
+<!-- Phones and tablets: a floating tab bar above the home indicator. -->
 <nav
 	aria-label="Main"
-	class="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl"
+	class="fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] lg:hidden"
 >
-	<ul class="mx-auto grid max-w-2xl grid-cols-5 px-1">
-		{#each tabs as tab (tab.href)}
-			{@const active = isActive(tab.href, page.url.pathname)}
+	<ul class="mx-auto grid max-w-xl grid-cols-5 rounded-[1.625rem] bg-raised px-1.5 pt-1.5 pb-2 shadow-float">
+		{#each sections as section (section.href)}
+			{@const active = isActive(section.href, page.url.pathname)}
 			<li>
 				<a
-					href={tab.href}
+					href={section.href}
 					aria-current={active ? 'page' : undefined}
 					class={[
-						'flex min-h-16 flex-col items-center justify-center gap-1 rounded-2xl text-xs font-semibold transition-colors',
-						active ? 'text-accent' : 'text-ink-muted hover:text-ink'
+						'flex min-h-14 flex-col items-center justify-center gap-[3px] rounded-xl text-xs transition-colors duration-200 ease-water',
+						active ? 'font-black text-primary' : 'font-bold text-fg-muted hover:text-fg'
 					]}
 				>
 					<span
 						class={[
-							'grid h-8 w-14 place-items-center rounded-full transition-colors',
-							active && 'bg-accent-soft'
+							'grid h-[30px] w-[52px] place-items-center rounded-full transition-colors duration-200 ease-water',
+							active && 'bg-primary-soft'
 						]}
 					>
-						<tab.icon size={24} weight={active ? 'fill' : 'regular'} />
+						<Icon name={section.icon} size={22} />
 					</span>
-					{tab.label}
+					{section.label}
 				</a>
 			</li>
 		{/each}
