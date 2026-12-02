@@ -62,7 +62,8 @@ access goes through that client, so row level security applies to every query.
    `https://your-app.vercel.app`) and add `https://your-app.vercel.app/**` to _Redirect URLs_.
 3. **Authentication → Email Templates.** Paste `supabase/templates/magic_link.html` into _Magic Link_
    and `supabase/templates/confirmation.html` into _Confirm signup_. The default templates have no
-   code and only work when the link is opened in the same browser.
+   code and only work when the link is opened in the same browser. In the Email provider's
+   settings, keep _Email OTP Length_ at 6: the app's code field has six boxes.
 4. **Sign in once, then turn off sign-ups** (Authentication → Sign In / Providers → _Allow new users
    to sign up_). Otherwise anyone who finds the URL can create an account and, from phase 3 on,
    spend your Anthropic credits on photo analysis.
@@ -116,7 +117,9 @@ supabase/
     `shadcn-svelte init`, which rewrites `layout.css`. Check `package.json` afterwards: the CLI may
     pin an older `tailwind-variants`.
   - The components are our code, so small changes are fine. Ours so far: buttons, text fields and
-    code slots grow to 44px on touch screens (`pointer-coarse:`), Apple's minimum tap size.
+    code slots grow to 44px on touch screens (`pointer-coarse:`), Apple's minimum tap size, and code
+    slots shrink again on phones too narrow for six. Icons inside the components carry
+    `aria-hidden="true"`, since Phosphor draws them as images.
 - The theme lives in `src/routes/layout.css` as shadcn-svelte's tokens: zinc neutrals, one teal
   accent (`primary`), the system font and a 0.5rem radius. Components use the role names
   (`bg-background`, `bg-card`, `text-muted-foreground`, `bg-primary`, `border-border`,

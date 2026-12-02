@@ -88,7 +88,7 @@
 				<Avatar.Root size="lg" aria-hidden="true">
 					<Avatar.Fallback class="font-medium text-foreground">{initial}</Avatar.Fallback>
 				</Avatar.Root>
-				<p class="min-w-0 truncate font-medium">{email}</p>
+				<p class="min-w-0 font-medium wrap-anywhere">{email}</p>
 			</div>
 		</Card.Content>
 		<Card.Footer class="flex-col items-stretch gap-3 border-t sm:flex-row sm:items-center sm:justify-between">
@@ -121,7 +121,7 @@
 						{@const selected = theme === option.value}
 						<ToggleGroup.Item
 							value={option.value}
-							class="h-auto flex-col items-stretch gap-2 rounded-lg border bg-transparent p-2 text-left hover:bg-muted/50 data-[state=on]:border-primary data-[state=on]:bg-transparent data-[state=on]:ring-1 data-[state=on]:ring-primary"
+							class="h-auto flex-col items-stretch gap-2 rounded-lg border bg-transparent p-2 text-center hover:bg-muted/50 data-[state=on]:border-primary data-[state=on]:bg-transparent data-[state=on]:ring-1 data-[state=on]:ring-primary"
 						>
 							{#snippet child({ props })}
 								<button
@@ -142,13 +142,15 @@
 												{@render preview(palettes.dark)}
 											</span>
 										{/if}
-									</span>
-									<span class="flex items-center justify-between gap-1 px-0.5">
-										{option.label}
+										<!-- On the preview rather than beside the label, so narrow phones have room for both. -->
 										{#if selected}
-											<CheckCircleIcon weight="fill" class="size-4 text-primary" aria-hidden="true" />
+											<CheckCircleIcon
+												weight="fill"
+												class="absolute top-1 right-1 size-4 rounded-full bg-background text-primary"
+											/>
 										{/if}
 									</span>
+									<span>{option.label}</span>
 								</button>
 							{/snippet}
 						</ToggleGroup.Item>
