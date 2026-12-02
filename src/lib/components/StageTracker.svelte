@@ -1,4 +1,5 @@
 <script lang="ts">
+	import StageMark from './StageMark.svelte';
 	import { IN_PROGRESS, stageLabel } from '#lib/spawns.js';
 	import { cn } from '#lib/utils.js';
 
@@ -17,7 +18,7 @@
 		{/each}
 	</span>
 	<span class="inline-flex items-center gap-1.5 text-xs whitespace-nowrap text-ink-soft">
-		<span class={['size-2 shrink-0 rounded-[2px]', fills[step - 1] ?? 'bg-stage-done']} aria-hidden="true"></span>
+		<StageMark {status} />
 		{stageLabel(status)}{#if step > 0}<span class="sr-only">, stage {step} of {IN_PROGRESS.length}</span>{/if}
 	</span>
 </span>

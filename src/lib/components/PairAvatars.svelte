@@ -1,7 +1,7 @@
 <script lang="ts">
 	import FishSimpleIcon from 'phosphor-svelte/lib/FishSimpleIcon';
 	import * as Avatar from './ui/avatar/index.js';
-	import type { PairPhotos } from '#lib/home.js';
+	import type { PairPhotos } from '#lib/spawns.js';
 	import { cn } from '#lib/utils.js';
 
 	let {

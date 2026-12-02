@@ -141,9 +141,21 @@ export const actions = {
 			.eq('status', spawn.status);
 		if (saveError) return fail(500, { stageError: NOT_SAVED });
 
-		// The undone stage's reminders go with it.
-		const { error: reminderError } = await openStageReminders(supabase, params.id, current.value).delete();
-		if (reminderError) console.error('Could not remove reminders', reminderError);
+		// The undone stage's reminders go with it. An undo straight after a step also says which
+		// reminders that step closed, so they're open again.
+		const reopen = formData.getAll('reopen').filter((value): value is string => typeof value === 'string' && isUuid(value));
+		const [removed, reopened] = await Promise.all([
+			openStageReminders(supabase, params.id, current.value).delete(),
+			reopen.length > 0
+				? supabase
+						.from('reminders')
+						.update({ done_at: null })
+						.eq('spawn_id', params.id)
+						.in('id', reopen)
+						.in('title', stageReminderTitles(previous.value))
+				: { error: null }
+		]);
+		if (removed.error || reopened.error) console.error('Could not update reminders', removed.error ?? reopened.error);
 		return { undone: current.value };
 	},
 

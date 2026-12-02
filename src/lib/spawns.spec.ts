@@ -2,13 +2,16 @@ import { describe, expect, it } from 'vitest';
 import {
 	addFrySchema,
 	earliestDay,
+	finishedLine,
 	hasFry,
 	keyDate,
 	nextFryNumber,
 	nextStage,
 	pairName,
+	plannedLine,
 	previousStage,
 	readPairForm,
+	spawnDateLine,
 	spawnDetailsSchema,
 	spawnLabel,
 	stageDaySchema,
@@ -106,5 +109,55 @@ describe('forms', () => {
 		expect(addFrySchema.safeParse({ count: '0', prefix: 'Fry' }).success).toBe(false);
 		expect(addFrySchema.safeParse({ count: '101', prefix: 'Fry' }).success).toBe(false);
 		expect(addFrySchema.safeParse({ count: '5', prefix: '' }).success).toBe(false);
+	});
+});
+
+describe('spawn lines', () => {
+	const today = '2026-12-02';
+	const spawn = {
+		status: 'done',
+		created_at: '2026-04-20T18:00:00Z',
+		spawned_on: '2026-05-10',
+		hatched_on: '2026-05-13',
+		free_swimming_on: '2026-05-16',
+		fry_count: 64,
+		notes: null
+	};
+
+	it('dates a spawn by the last day it recorded, or the day it was added', () => {
+		expect(spawnDateLine(spawn, today, 'UTC')).toBe('Free-swimming Sat, May 16');
+		expect(spawnDateLine({ ...spawn, free_swimming_on: null, hatched_on: '2026-12-01' }, today, 'UTC')).toBe(
+			'Hatched yesterday'
+		);
+		expect(
+			spawnDateLine(
+				{ ...spawn, created_at: '2026-12-01T09:00:00Z', spawned_on: null, hatched_on: null, free_swimming_on: null },
+				today,
+				'UTC'
+			)
+		).toBe('Added yesterday');
+	});
+
+	it('says which of a planned pair still has a spawn on', () => {
+		expect(plannedLine('2026-12-01T09:00:00Z', ['Onyx'], today, 'UTC')).toBe('Added yesterday · waiting on Onyx');
+		expect(plannedLine('2026-11-30T09:00:00Z', [], today, 'UTC')).toBe('Added Mon, Nov 30');
+	});
+
+	it('sums up a finished spawn', () => {
+		expect(finishedLine(spawn, { kept: 4, total: 9 }, today, 'UTC')).toBe('64 fry · hatched Wed, May 13 · kept 4');
+		expect(finishedLine({ ...spawn, fry_count: null }, { kept: 0, total: 3 }, today, 'UTC')).toBe(
+			'Hatched Wed, May 13 · none kept'
+		);
+		expect(
+			finishedLine(
+				{ ...spawn, status: 'failed', spawned_on: '2026-07-30', notes: 'The eggs turned white.\nTry again in spring.' },
+				{ kept: 0, total: 0 },
+				today,
+				'UTC'
+			)
+		).toBe('Spawned Thu, Jul 30 · The eggs turned white.');
+		expect(
+			finishedLine({ ...spawn, status: 'failed', spawned_on: null, notes: null }, { kept: 0, total: 0 }, today, 'UTC')
+		).toBe('Added Mon, Apr 20');
 	});
 });

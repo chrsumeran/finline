@@ -58,6 +58,31 @@ export function relativeDay(day: string, today: string): string {
 	}).format(new Date(`${day}T00:00:00Z`));
 }
 
+/** A recent day in a few letters, for "since …": "yesterday", "Mon" within the week, then "Nov 30". */
+export function recentDay(day: string, today: string): string {
+	const diff = daysBetween(day, today);
+	if (diff === 0) return 'today';
+	if (diff === 1) return 'yesterday';
+	if (diff > 1 && diff < 7) {
+		return new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`));
+	}
+	return day.slice(0, 4) === today.slice(0, 4) ? monthDay(day) : formatDay(day);
+}
+
+/** "Today" becomes "today" in the middle of a sentence; dates stay as they are. */
+export function inSentence(day: string): string {
+	return ['Today', 'Yesterday', 'Tomorrow'].includes(day) ? day.toLowerCase() : day;
+}
+
+/** How far through its day a moment is on the clock in a time zone: 0 at midnight, 0.5 at noon. */
+export function dayFraction(value: string | Date, timeZone: string): number {
+	const parts = new Intl.DateTimeFormat('en-US', { timeZone, hourCycle: 'h23', hour: 'numeric', minute: 'numeric' }).formatToParts(
+		new Date(value)
+	);
+	const part = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((p) => p.type === type)?.value ?? 0);
+	return (part('hour') * 60 + part('minute')) / 1440;
+}
+
 /** "3 weeks old", "5 months old", "2 years old" from a birth day to today. */
 export function ageFrom(birthDay: string, today: string): string | undefined {
 	const days = daysBetween(birthDay, today);

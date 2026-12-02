@@ -1,13 +1,20 @@
 import { z } from 'zod';
 import type { Tables } from './database.types.js';
-import { formatDay } from './format.js';
+import { dayKey, formatDay, inSentence, relativeDay } from './format.js';
 
 export type Spawn = Tables<'spawns'>;
 
-/** A spawn in a list: its pair, stage and the dates its key date comes from. */
-export type SpawnListItem = Pick<Spawn, 'id' | 'status' | 'spawned_on' | 'hatched_on' | 'free_swimming_on'> & {
+/** The pair's latest photos, sire first. Either may be missing. */
+export type PairPhotos = [string | undefined, string | undefined];
+
+/** A spawn in the list beside the Spawns pages: its pair, their photos, its stage and dates. */
+export type SpawnListItem = Pick<
+	Spawn,
+	'id' | 'status' | 'created_at' | 'spawned_on' | 'hatched_on' | 'free_swimming_on'
+> & {
 	sire: { name: string } | null;
 	dam: { name: string } | null;
+	photos: PairPhotos;
 };
 
 type DateColumn = 'spawned_on' | 'hatched_on' | 'free_swimming_on';
@@ -107,6 +114,55 @@ export function keyDate(spawn: Pick<Spawn, 'spawned_on' | 'hatched_on' | 'free_s
 	if (spawn.hatched_on) return `Hatched ${formatDay(spawn.hatched_on)}`;
 	if (spawn.spawned_on) return `Spawned ${formatDay(spawn.spawned_on)}`;
 	return undefined;
+}
+
+/**
+ * The latest day a spawn recorded, or the day it was added: "Hatched Sun, Nov 29",
+ * "Spawned yesterday", "Added Tue, Dec 1".
+ */
+export function spawnDateLine(
+	spawn: Pick<Spawn, 'created_at' | 'spawned_on' | 'hatched_on' | 'free_swimming_on'>,
+	today: string,
+	timeZone: string
+): string {
+	const day = (value: string) => inSentence(relativeDay(value, today));
+	if (spawn.free_swimming_on) return `Free-swimming ${day(spawn.free_swimming_on)}`;
+	if (spawn.hatched_on) return `Hatched ${day(spawn.hatched_on)}`;
+	if (spawn.spawned_on) return `Spawned ${day(spawn.spawned_on)}`;
+	return `Added ${day(dayKey(spawn.created_at, timeZone))}`;
+}
+
+/** "Added Tue, Dec 1 · waiting on Onyx": when a planned pair was added, and which of them still has a spawn on. */
+export function plannedLine(created: string, busy: string[], today: string, timeZone: string): string {
+	const added = `Added ${inSentence(relativeDay(dayKey(created, timeZone), today))}`;
+	return busy.length > 0 ? `${added} · waiting on ${busy.join(' and ')}` : added;
+}
+
+/**
+ * A finished spawn in a line: "64 fry · hatched Wed, May 13 · kept 4", or for a failed one, when
+ * it got to and the first line of its notes: "Spawned Thu, Jul 30 · The eggs turned white."
+ */
+export function finishedLine(
+	spawn: Pick<Spawn, 'status' | 'created_at' | 'spawned_on' | 'hatched_on' | 'fry_count' | 'notes'>,
+	fish: { kept: number; total: number },
+	today: string,
+	timeZone: string
+): string {
+	const day = (value: string) => inSentence(relativeDay(value, today));
+	const added = `added ${day(dayKey(spawn.created_at, timeZone))}`;
+	const parts: string[] = [];
+	if (spawn.status === 'failed') {
+		parts.push(spawn.spawned_on ? `spawned ${day(spawn.spawned_on)}` : added);
+		const note = spawn.notes?.trim().split('\n')[0].trim();
+		if (note) parts.push(note);
+	} else {
+		if (spawn.fry_count !== null) parts.push(`${spawn.fry_count} fry`);
+		if (spawn.hatched_on) parts.push(`hatched ${day(spawn.hatched_on)}`);
+		if (fish.total > 0) parts.push(fish.kept > 0 ? `kept ${fish.kept}` : 'none kept');
+		if (parts.length === 0) parts.push(added);
+	}
+	const line = parts.join(' · ');
+	return `${line[0].toUpperCase()}${line.slice(1)}`;
 }
 
 /** A day picked for a stage: a real calendar day, not after today or before the stage before it. */

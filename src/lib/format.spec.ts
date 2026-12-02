@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, ageFrom, atLocalHour, dayKey, daysBetween, formatDay, relativeDay, shortAge } from './format.js';
+import {
+	addDays,
+	ageFrom,
+	atLocalHour,
+	dayFraction,
+	dayKey,
+	daysBetween,
+	formatDay,
+	inSentence,
+	recentDay,
+	relativeDay,
+	shortAge
+} from './format.js';
 
 describe('dayKey', () => {
 	it('gives the calendar day in the time zone', () => {
@@ -88,5 +100,29 @@ describe('reminder times', () => {
 		// Clocks went forward in New York at 2:00 on Mar 8, 2026.
 		expect(atLocalHour('2026-03-08', 9, 'America/New_York').toISOString()).toBe('2026-03-08T13:00:00.000Z');
 		expect(atLocalHour('2026-11-01', 9, 'America/New_York').toISOString()).toBe('2026-11-01T14:00:00.000Z');
+	});
+});
+
+describe('dayFraction', () => {
+	it('is how far through the day the clock is, in the time zone', () => {
+		expect(dayFraction('2026-12-02T12:00:00Z', 'UTC')).toBe(0.5);
+		expect(dayFraction('2026-12-02T23:30:00Z', 'Europe/Copenhagen')).toBe(30 / 1440);
+		expect(dayFraction('2026-12-02T00:00:00Z', 'UTC')).toBe(0);
+	});
+});
+
+describe('inSentence', () => {
+	it('lowercases the days next to today only', () => {
+		expect(inSentence('Yesterday')).toBe('yesterday');
+		expect(inSentence('Mon, Nov 30')).toBe('Mon, Nov 30');
+	});
+});
+
+describe('recentDay', () => {
+	it('shortens a past day the closer it is', () => {
+		expect(recentDay('2026-12-01', '2026-12-02')).toBe('yesterday');
+		expect(recentDay('2026-11-29', '2026-12-02')).toBe('Sun');
+		expect(recentDay('2026-11-20', '2026-12-02')).toBe('Nov 20');
+		expect(recentDay('2025-11-20', '2026-01-02')).toBe('Nov 20, 2025');
 	});
 });

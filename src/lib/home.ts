@@ -1,8 +1,8 @@
-import { addDays, ageFrom, dayKey, daysBetween, formatTime, monthDay, relativeDay } from './format.js';
+import { addDays, ageFrom, dayKey, daysBetween, formatTime, inSentence, monthDay, relativeDay } from './format.js';
 import type { ReminderTiming } from './reminders.js';
+import type { PairPhotos } from './spawns.js';
 
-/** The pair's latest photos, sire first. Either may be missing. */
-export type PairPhotos = [string | undefined, string | undefined];
+export type { PairPhotos };
 
 /** A spawn in progress, as Home lists it. */
 export type HomeSpawn = {
@@ -21,11 +21,6 @@ export type HomeReminder = ReminderTiming & {
 	title: string;
 	spawn?: Omit<HomeSpawn, 'status'>;
 };
-
-/** "Today" becomes "today" in the middle of a sentence; dates stay as they are. */
-function inSentence(day: string): string {
-	return ['Today', 'Yesterday', 'Tomorrow'].includes(day) ? day.toLowerCase() : day;
-}
 
 /** Where a spawn in progress is, in a few words: "Eggs laid Mon, Nov 30", "Fry 7 days old", "38 fry, 8 weeks old". */
 export function spawnProgress(
