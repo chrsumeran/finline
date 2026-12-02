@@ -26,7 +26,14 @@
 	);
 </script>
 
-<PanelHeader title="Fish" filterLabel="Active only" bind:filter={activeOnly} bind:query searchLabel="Search fish" />
+<PanelHeader
+	title="Fish"
+	filterLabel="Active only"
+	bind:filter={activeOnly}
+	bind:query
+	searchLabel="Search fish"
+	add={{ href: '/fish/new', label: 'Add fish' }}
+/>
 
 <Sidebar.Content>
 	<Sidebar.Group class="p-0">

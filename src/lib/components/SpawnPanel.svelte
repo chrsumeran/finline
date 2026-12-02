@@ -23,7 +23,14 @@
 	);
 </script>
 
-<PanelHeader title="Spawns" filterLabel="Hide finished" bind:filter={hideFinished} bind:query searchLabel="Search spawns" />
+<PanelHeader
+	title="Spawns"
+	filterLabel="Hide finished"
+	bind:filter={hideFinished}
+	bind:query
+	searchLabel="Search spawns"
+	add={{ href: '/spawns/new', label: 'Plan a pairing' }}
+/>
 
 <Sidebar.Content>
 	<Sidebar.Group class="p-0">
