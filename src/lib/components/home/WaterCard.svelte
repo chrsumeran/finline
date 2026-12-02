@@ -35,7 +35,8 @@
 					<Tooltip.Root>
 						<Tooltip.Trigger>
 							{#snippet child({ props })}
-								<span {...props} class="block h-7 rounded-[4px] bg-kind-water"></span>
+								<!-- The strip is hidden from screen readers, so its cells stay out of the tab order too. -->
+								<span {...props} tabindex="-1" class="block h-7 rounded-[4px] bg-kind-water"></span>
 							{/snippet}
 						</Tooltip.Trigger>
 						<Tooltip.Content class="max-w-60 flex-col items-start gap-0.5">
