@@ -86,15 +86,16 @@ src/
     auth.ts            session check and safe post-login redirects (unit tested)
     supabase.ts        browser client (for direct uploads to Storage)
     database.types.ts  generated with `pnpm db:types`
-    theme.ts           the Appearance choice: Day, Night tank or match the device (unit tested)
+    theme.ts           the Appearance choice: light, dark or match the device (unit tested)
     today.ts           greeting and date in the browser's time zone (unit tested)
     nav.ts             the five sections, shared by the tab bar and the sidebar
     utils.ts           cn(), which joins Tailwind classes and settles conflicts
-    components/        Icon, Buddy, TabBar, Sidebar, PageHeader, EmptyState, EmptyCard
-    components/ui/     shadcn-svelte components, restyled to the design
+    hooks/             IsMobile, which the sidebar uses to switch to a sheet under 768px
+    components/        AppSidebar, NavUser, TabBar, PageHeader
+    components/ui/     shadcn-svelte components
   routes/
     login/, auth/      sign-in
-    (app)/             signed-in pages: bottom tab bar on phones, sidebar from 1024px
+    (app)/             signed-in pages: bottom tab bar on phones, shadcn sidebar from 768px
 supabase/
   migrations/0001_init.sql   the schema from the spec, unchanged
   templates/                 sign-in email templates
@@ -107,26 +108,23 @@ supabase/
   `import { safeRedirectPath } from '#lib/auth.js'`.
 - Declare environment variables in `src/env.ts` (validated with zod), then import them from
   `$app/env/public` or `$app/env/private`.
-- The look is the "Planted tank" design. Its tokens live in `src/routes/layout.css`:
-  - Colors switch between the Day and Night tank, so components never need `dark:` variants. They
-    use shadcn-svelte's names (the comment at the top of `layout.css` maps them to the design
-    canvas's): `bg-background`, `bg-card`, `bg-popover`, `text-foreground`, `text-muted-foreground`,
-    `border-border`, `text-primary`, `bg-primary-soft`, `text-coral` (the betta accent),
-    `bg-destructive-soft`, …
-  - Type scale: `text-display`, `text-h1`, `text-h2`, `text-h3`, `text-body`, `text-caption`, in
-    Nunito (loaded from Google Fonts in `app.html`; offline it falls back to the system's rounded font).
-  - Shapes: `rounded-tile`, `rounded-card`, `shadow-card`, `shadow-float`, `shadow-sheet`.
-- Buttons, fields, alerts, rows, avatars, empty states and toggles are shadcn-svelte components in
-  `src/lib/components/ui`, restyled to the design: `import { Button } from
-  '#lib/components/ui/button/index.js'`, `import * as Item from '#lib/components/ui/item/index.js'`.
-  Edit them freely; they are our code, not a dependency.
-  - Add one with `pnpm dlx shadcn-svelte@1.8.2 add <name>`, then restyle its classes the same way:
-    the CLI writes shadcn's stock look. Never run `shadcn-svelte init`, which rewrites `layout.css`.
-  - Join classes with `cn()` from `#lib/utils.js`. It knows the design's own font sizes, radii,
-    shadows and easings; add a name there when `layout.css` gains one, or `cn()` may drop classes.
-  - Keyboard focus shows the app's own ring from `layout.css`, so components add no focus styles.
-- Icons are the design's own set: `<Icon name="fish" />` from `#lib/components/Icon.svelte`. Add new
-  ones there, drawn on the same 24px grid with 1.8 strokes. shadcn-svelte components that bring an
-  icon of their own use Phosphor (`phosphor-svelte`).
-- Night tank follows the device unless Settings pins a theme. The choice is a per-device `theme`
-  cookie that `hooks.server.ts` renders as `class="light"` or `class="dark"` on `<html>`.
+- The UI is built from shadcn-svelte components (`src/lib/components/ui`, "vega" style, Phosphor
+  icons). Use one wherever shadcn-svelte has it, e.g. `import { Button } from
+  '#lib/components/ui/button/index.js'`, `import * as Card from '#lib/components/ui/card/index.js'`.
+  The tab bar is the only hand-built piece, because shadcn-svelte has no bottom navigation.
+  - Add one with `pnpm dlx shadcn-svelte@1.8.2 add <name> -y --no-deps-install`. Never run
+    `shadcn-svelte init`, which rewrites `layout.css`. Check `package.json` afterwards: the CLI may
+    pin an older `tailwind-variants`.
+  - The components are our code, so small changes are fine. Ours so far: buttons, text fields and
+    code slots grow to 44px on touch screens (`pointer-coarse:`), Apple's minimum tap size.
+- The theme lives in `src/routes/layout.css` as shadcn-svelte's tokens: zinc neutrals, one teal
+  accent (`primary`), the system font and a 0.5rem radius. Components use the role names
+  (`bg-background`, `bg-card`, `text-muted-foreground`, `bg-primary`, `border-border`,
+  `bg-sidebar`, …), which switch between light and dark, so pages rarely need `dark:` colors.
+  Text field borders (`--input`) keep 3:1 contrast so fields stay easy to find.
+- Icons are Phosphor components, imported one by one: `import FishSimpleIcon from
+  'phosphor-svelte/lib/FishSimpleIcon'`. Pass `aria-hidden="true"` when an icon sits next to text.
+- Join classes with `cn()` from `#lib/utils.js`.
+- Dark mode follows the device unless Settings pins a theme. The choice is a per-device `theme`
+  cookie that `hooks.server.ts` renders as `class="light"` or `class="dark"` on `<html>`. The
+  sidebar keeps its collapsed state in the `sidebar_state` cookie, read in `+layout.server.ts`.
