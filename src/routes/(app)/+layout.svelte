@@ -11,6 +11,7 @@
 	let { data, children }: LayoutProps = $props();
 
 	const section = $derived(currentSection(page.url.pathname));
+	const crumbs = $derived(page.data.crumbs ?? []);
 </script>
 
 <Sidebar.Provider open={data.sidebarOpen}>
@@ -25,8 +26,22 @@
 				<Breadcrumb.Root>
 					<Breadcrumb.List>
 						<Breadcrumb.Item>
-							<Breadcrumb.Page>{section.label}</Breadcrumb.Page>
+							{#if crumbs.length > 0}
+								<Breadcrumb.Link href={section.href}>{section.label}</Breadcrumb.Link>
+							{:else}
+								<Breadcrumb.Page>{section.label}</Breadcrumb.Page>
+							{/if}
 						</Breadcrumb.Item>
+						{#each crumbs as crumb, i (i)}
+							<Breadcrumb.Separator />
+							<Breadcrumb.Item class="min-w-0">
+								{#if crumb.href && i < crumbs.length - 1}
+									<Breadcrumb.Link href={crumb.href} class="max-w-48 truncate">{crumb.label}</Breadcrumb.Link>
+								{:else}
+									<Breadcrumb.Page class="max-w-64 truncate">{crumb.label}</Breadcrumb.Page>
+								{/if}
+							</Breadcrumb.Item>
+						{/each}
 					</Breadcrumb.List>
 				</Breadcrumb.Root>
 			{/if}

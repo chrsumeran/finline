@@ -17,7 +17,10 @@ declare global {
 			theme: Theme;
 		}
 		// interface Error {}
-		// interface PageData {}
+		interface PageData {
+			/** Pages below a section (a fish, a spawn) name themselves for the desktop breadcrumb. */
+			crumbs?: { label: string; href?: string }[];
+		}
 		// interface PageState {}
 		// interface Platform {}
 	}

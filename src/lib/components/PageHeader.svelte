@@ -1,11 +1,13 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import CaretLeftIcon from 'phosphor-svelte/lib/CaretLeftIcon';
 
 	let {
 		title,
 		eyebrow,
 		description,
 		documentTitle,
+		back,
 		action
 	}: {
 		title: string;
@@ -15,6 +17,8 @@
 		description?: string;
 		/** The browser tab title, when it should differ from the heading. */
 		documentTitle?: string;
+		/** Where "back" goes on phones. From 768px the breadcrumb in the header bar does this job. */
+		back?: { href: string; label: string };
 		action?: Snippet;
 	} = $props();
 </script>
@@ -26,10 +30,19 @@
 <!-- Phones get a large title, as in iOS apps; from 768px it sits under the sidebar's header bar. -->
 <header class="mb-6 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
 	<div class="flex min-w-0 flex-col gap-1">
+		{#if back}
+			<a
+				href={back.href}
+				class="-mt-2 -ml-2 inline-flex h-11 items-center gap-1 self-start rounded-md px-2 text-sm font-medium text-primary md:hidden"
+			>
+				<CaretLeftIcon class="size-4" aria-hidden="true" />
+				{back.label}
+			</a>
+		{/if}
 		{#if eyebrow}
 			<p class="text-sm text-muted-foreground tabular-nums">{eyebrow}</p>
 		{/if}
-		<h1 class="text-3xl font-bold tracking-tight md:text-2xl md:font-semibold">{title}</h1>
+		<h1 class="text-3xl font-bold tracking-tight wrap-anywhere md:text-2xl md:font-semibold">{title}</h1>
 		{#if description}
 			<p class="text-sm text-muted-foreground">{description}</p>
 		{/if}
