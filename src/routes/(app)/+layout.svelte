@@ -1,5 +1,7 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { fade } from 'svelte/transition';
+	import { onNavigate } from '$app/navigation';
 	import { navigating, page } from '$app/state';
 	import AppSidebar from '#lib/components/AppSidebar.svelte';
 	import FishLoader from '#lib/components/FishLoader.svelte';
@@ -8,12 +10,16 @@
 	import { Separator } from '#lib/components/ui/separator/index.js';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
 	import { currentSection } from '#lib/nav.js';
+	import { growPhoto, rememberClicks } from '#lib/photoTransition.js';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
 
 	const section = $derived(currentSection(page.url.pathname));
 	const crumbs = $derived(page.data.crumbs ?? []);
+
+	onMount(rememberClicks);
+	onNavigate(growPhoto);
 
 	// A page that takes over 400 ms to load fades back while the betta swims over it and says
 	// what's loading. Once it shows, it stays at least 600 ms, so it never flickers.

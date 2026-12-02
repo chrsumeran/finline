@@ -62,12 +62,14 @@
 <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
 	<div class="flex min-w-0 flex-col gap-6">
 		{#if latest}
+			<!-- data-fish-hero: the photo you opened this fish from grows into this one. -->
 			<a
 				href="/fish/{fish.id}/photos/{latest.id}"
-				class="block overflow-hidden rounded-xl ring-1 ring-foreground/10"
+				class="block rounded-xl"
 				aria-label="Latest photo, {formatDate(latest.takenAt, data.timeZone)}"
+				data-fish-hero
 			>
-				<FishPhoto src={latest.url} class="aspect-[4/3] w-full" loading="eager" />
+				<FishPhoto src={latest.url} class="aspect-[4/3] w-full rounded-xl" loading="eager" />
 			</a>
 
 			<section aria-labelledby="photos-heading" class="flex flex-col gap-3">

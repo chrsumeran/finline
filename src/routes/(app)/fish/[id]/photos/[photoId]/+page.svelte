@@ -79,14 +79,13 @@
 />
 
 <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-	<div class="overflow-hidden rounded-xl bg-muted ring-1 ring-foreground/10">
-		<FishPhoto
-			src={data.photo.url}
-			alt="{data.fish.name}, {taken}"
-			class="max-h-[70svh] w-full object-contain"
-			loading="eager"
-		/>
-	</div>
+	<FishPhoto
+		src={data.photo.url}
+		alt="{data.fish.name}, {taken}"
+		class="w-full rounded-xl"
+		imageClass="max-h-[70svh] object-contain"
+		loading="eager"
+	/>
 
 	<div class="flex flex-col gap-6">
 		<p class="sr-only" role="status">{announcement}</p>
