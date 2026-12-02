@@ -48,12 +48,16 @@ export function relativeDay(day: string, today: string): string {
 	if (diff === 0) return 'Today';
 	if (diff === 1) return 'Yesterday';
 	if (diff === -1) return 'Tomorrow';
-	const sameYear = day.slice(0, 4) === today.slice(0, 4);
+	return weekdayDate(day, today);
+}
+
+/** "Mon, Nov 30" for a calendar day, with the year when it isn't this year. */
+export function weekdayDate(day: string, today: string): string {
 	return new Intl.DateTimeFormat('en-US', {
 		weekday: 'short',
 		month: 'short',
 		day: 'numeric',
-		year: sameYear ? undefined : 'numeric',
+		year: day.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric',
 		timeZone: 'UTC'
 	}).format(new Date(`${day}T00:00:00Z`));
 }
