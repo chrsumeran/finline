@@ -26,6 +26,8 @@ declare global {
 			fishList?: FishListItem[];
 			/** Every spawn, loaded once for all pages under /spawns: the Spawns page and the sidebar's list. */
 			spawnList?: SpawnListItem[];
+			/** On a page that doesn't exist: how Fish, Spawns and Logs stand ("14 active"), by address. */
+			sectionNotes?: Record<string, string>;
 		}
 		interface PageState {
 			/** Set when arriving from an upload, so the photo page suggests tags straight away. */

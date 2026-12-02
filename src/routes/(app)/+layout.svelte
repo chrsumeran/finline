@@ -16,7 +16,10 @@
 	let { data, children }: LayoutProps = $props();
 
 	const section = $derived(currentSection(page.url.pathname));
-	const crumbs = $derived(page.data.crumbs ?? []);
+	// An error page has no crumbs of its own: a missing spawn reads "Spawns › Not found".
+	const crumbs = $derived(
+		page.error ? (page.status === 404 ? [{ label: 'Not found' }] : []) : (page.data.crumbs ?? [])
+	);
 
 	onMount(rememberClicks);
 	onNavigate(growPhoto);
