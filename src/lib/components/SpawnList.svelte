@@ -26,7 +26,8 @@
 					<Item.Content class="min-w-0">
 						<Item.Title class="w-full truncate">{pairName(spawn.sire, spawn.dam)}</Item.Title>
 						{#if date}
-							<Item.Description class="tabular-nums">{date}</Item.Description>
+							<!-- Balanced, so a narrow card breaks before the date rather than inside it. -->
+							<Item.Description class="text-balance tabular-nums">{date}</Item.Description>
 						{/if}
 					</Item.Content>
 					<Item.Actions>

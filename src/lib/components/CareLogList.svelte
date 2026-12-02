@@ -24,7 +24,10 @@
 	}: {
 		logs: Log[];
 		timeZone: string;
-		/** Show the date with the time, when the list isn't grouped by day. */
+		/**
+		 * Show the date with the time, under the title, when the list isn't grouped by day. A fish's
+		 * Care log card sits in a 20rem column, with no room for the whole timestamp beside the entry.
+		 */
 		dates?: boolean;
 		actions?: Snippet<[Log]>;
 	} = $props();
@@ -52,16 +55,25 @@
 						</a>
 					{/if}
 				</Item.Title>
+				{#if dates}
+					<p class="text-xs text-muted-foreground tabular-nums">
+						<time datetime={log.logged_at}>
+							{formatDate(log.logged_at, timeZone)}, {formatTime(log.logged_at, timeZone)}
+						</time>
+					</p>
+				{/if}
 				{#if log.note}
 					<Item.Description class="line-clamp-none whitespace-pre-line">{log.note}</Item.Description>
 				{/if}
 			</Item.Content>
-			<Item.Actions class="text-sm text-muted-foreground tabular-nums">
-				<time datetime={log.logged_at}>
-					{dates ? `${formatDate(log.logged_at, timeZone)}, ` : ''}{formatTime(log.logged_at, timeZone)}
-				</time>
-				{@render actions?.(log)}
-			</Item.Actions>
+			{#if !dates || actions}
+				<Item.Actions class="text-sm text-muted-foreground tabular-nums">
+					{#if !dates}
+						<time datetime={log.logged_at}>{formatTime(log.logged_at, timeZone)}</time>
+					{/if}
+					{@render actions?.(log)}
+				</Item.Actions>
+			{/if}
 		</Item.Root>
 	{/each}
 </Item.Group>
