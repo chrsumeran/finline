@@ -10,6 +10,8 @@ declare global {
 			supabase: SupabaseClient<Database>;
 			/** The signed-in user, verified in `hooks.server.ts`; null when signed out. */
 			user: AuthUser | null;
+			/** The browser's time zone from the `tz` cookie, or `UTC` until the browser has sent it. */
+			timeZone: string;
 		}
 		// interface Error {}
 		// interface PageData {}

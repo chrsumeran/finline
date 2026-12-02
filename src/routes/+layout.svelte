@@ -3,9 +3,18 @@
 	import { onMount } from 'svelte';
 	import { invalidate } from '$app/navigation';
 	import { supabaseBrowser } from '#lib/supabase.js';
+	import { localTimeZone, TIME_ZONE_COOKIE } from '#lib/today.js';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
+
+	onMount(() => {
+		// Tell the server our time zone, so it can say "Good morning" at the right time.
+		const timeZone = localTimeZone();
+		if (timeZone && timeZone !== data.timeZone) {
+			document.cookie = `${TIME_ZONE_COOKIE}=${encodeURIComponent(timeZone)}; path=/; max-age=31536000; samesite=lax`;
+		}
+	});
 
 	onMount(() => {
 		// The browser client keeps the session fresh. If it ends up signed in as someone else,

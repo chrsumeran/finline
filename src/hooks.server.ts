@@ -4,8 +4,12 @@ import type { Handle } from '@sveltejs/kit/hooks';
 import { PUBLIC_SUPABASE_ANON_KEY, PUBLIC_SUPABASE_URL } from '$app/env/public';
 import { getVerifiedUser, isPublicPath, safeRedirectPath } from '#lib/auth.js';
 import type { Database } from '#lib/database.types.js';
+import { isTimeZone, TIME_ZONE_COOKIE } from '#lib/today.js';
 
 export const handle: Handle = async ({ event, resolve }) => {
+	const timeZone = event.cookies.get(TIME_ZONE_COOKIE);
+	event.locals.timeZone = isTimeZone(timeZone) ? timeZone : 'UTC';
+
 	// One client per request, acting as the signed-in user so RLS applies to every query.
 	event.locals.supabase = createServerClient<Database>(PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY, {
 		cookies: {
