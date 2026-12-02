@@ -26,3 +26,6 @@ vite.config.ts.timestamp-*
 # Supabase CLI
 supabase/.temp
 supabase/.branches
+
+# Claude app (launch.json starts the dev server for its browser preview)
+/.claude
