@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { cubicInOut } from 'svelte/easing';
+	import { prefersReducedMotion } from 'svelte/motion';
+	import { slide } from 'svelte/transition';
 	import GenderFemaleIcon from 'phosphor-svelte/lib/GenderFemaleIcon';
 	import GenderMaleIcon from 'phosphor-svelte/lib/GenderMaleIcon';
 	import { page } from '$app/state';
@@ -16,6 +19,10 @@
 
 	const currentId = $derived(page.params.id);
 	const search = $derived(query.trim().toLocaleLowerCase());
+	// Turning off Active only opens room for the other fish rather than dropping them in.
+	const reveal = (status: string) =>
+		status === 'active' ? { duration: 0 } : { duration: prefersReducedMotion.current ? 0 : 200, easing: cubicInOut };
+
 	// The open fish stays in the list even when the filter would hide it.
 	const shown = $derived(
 		fish.filter(
@@ -42,6 +49,7 @@
 				{@const summary = traitSummary(item)}
 				<a
 					href="/fish/{item.id}"
+					in:slide={reveal(item.status)}
 					aria-current={item.id === currentId ? 'page' : undefined}
 					class="flex items-center gap-3 border-b px-4 py-3 text-sm leading-tight last:border-b-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-sidebar-accent-foreground"
 				>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, ageFrom, atLocalHour, dayKey, daysBetween, formatDay, relativeDay } from './format.js';
+import { addDays, ageFrom, atLocalHour, dayKey, daysBetween, formatDay, relativeDay, shortAge } from './format.js';
 
 describe('dayKey', () => {
 	it('gives the calendar day in the time zone', () => {
@@ -34,6 +34,17 @@ describe('relativeDay', () => {
 	it('adds the year only when it differs from this year', () => {
 		expect(relativeDay('2026-11-30', '2026-12-02')).toBe('Mon, Nov 30');
 		expect(relativeDay('2025-12-30', '2026-01-02')).toBe('Tue, Dec 30, 2025');
+	});
+});
+
+describe('shortAge', () => {
+	it('counts days, then weeks, months and years, briefly', () => {
+		expect(shortAge('2026-12-02', '2026-12-02')).toBe('0 d');
+		expect(shortAge('2026-11-22', '2026-12-02')).toBe('10 d');
+		expect(shortAge('2026-10-07', '2026-12-02')).toBe('8 wk');
+		expect(shortAge('2026-03-01', '2026-12-02')).toBe('9 mo');
+		expect(shortAge('2024-06-15', '2026-12-02')).toBe('2 yr');
+		expect(shortAge('2026-12-03', '2026-12-02')).toBeUndefined();
 	});
 });
 

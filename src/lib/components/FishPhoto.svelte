@@ -8,7 +8,8 @@
 		alt = '',
 		class: className,
 		imageClass,
-		loading = 'lazy'
+		loading = 'lazy',
+		emptyLabel
 	}: {
 		src?: string;
 		/** Leave empty when the fish's name is right next to the photo. */
@@ -18,6 +19,8 @@
 		/** The photo inside it, e.g. `object-contain` to show all of it. */
 		imageClass?: string;
 		loading?: 'lazy' | 'eager';
+		/** Under the stand-in fish when there's no photo, where there's room: "No photo yet". */
+		emptyLabel?: string;
 	} = $props();
 
 	// The photo fades in over the grey frame once it has loaded, so a grid filling in doesn't
@@ -53,6 +56,11 @@
 			class={cn('photo-fade block size-full object-cover', imageClass)}
 			{@attach fadeIn}
 		/>
+	{:else if emptyLabel}
+		<span class="flex flex-col items-center gap-1.5 text-xs text-muted-foreground">
+			<FishSimpleIcon class="size-7 opacity-55" aria-hidden="true" />
+			{emptyLabel}
+		</span>
 	{:else}
 		<FishSimpleIcon class="size-1/4 max-h-16 max-w-16 min-h-6 min-w-6" aria-hidden="true" />
 	{/if}

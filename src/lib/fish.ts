@@ -65,11 +65,25 @@ export function breedingSummary(
 /** Sorts names the way people read them: "Fry 2" before "Fry 10". */
 export const byName = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
 
-/** A fish in a list: what its summary needs, and its latest photo. */
+/** A fish in a list: what its summary and card need, and its latest photo. */
 export type FishListItem = Pick<
 	Fish,
-	'id' | 'name' | 'sex' | 'status' | 'tail_type' | 'color' | 'pattern' | 'double_tail' | 'carries'
-> & { photoUrl?: string };
+	| 'id'
+	| 'name'
+	| 'sex'
+	| 'status'
+	| 'tail_type'
+	| 'color'
+	| 'pattern'
+	| 'double_tail'
+	| 'carries'
+	| 'birth_date'
+	| 'source'
+> & {
+	photoUrl?: string;
+	/** The pair it was bred from, "Ember × Nova", when it came from one of your spawns. */
+	from?: string;
+};
 
 // ---------- The add/edit form ----------
 

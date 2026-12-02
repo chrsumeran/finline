@@ -66,11 +66,26 @@ export function ageFrom(birthDay: string, today: string): string | undefined {
 	if (days < 14) return days === 1 ? '1 day old' : `${days} days old`;
 	// Up to 8 weeks; any 63 days span at least 2 calendar months, so months never read "1 months".
 	if (days < 63) return `${Math.floor(days / 7)} weeks old`;
-	const [fromYear, fromMonth, fromDay] = birthDay.split('-').map(Number);
-	const [toYear, toMonth, toDay] = today.split('-').map(Number);
-	const months = (toYear - fromYear) * 12 + (toMonth - fromMonth) - (toDay < fromDay ? 1 : 0);
+	const months = monthsBetween(birthDay, today);
 	if (months < 24) return `${months} months old`;
 	return `${Math.floor(months / 12)} years old`;
+}
+
+/** The same age for a narrow column: "6 d", "8 wk", "9 mo", "2 yr". */
+export function shortAge(birthDay: string, today: string): string | undefined {
+	const days = daysBetween(birthDay, today);
+	if (days < 0) return undefined;
+	if (days < 14) return `${days} d`;
+	if (days < 63) return `${Math.floor(days / 7)} wk`;
+	const months = monthsBetween(birthDay, today);
+	return months < 24 ? `${months} mo` : `${Math.floor(months / 12)} yr`;
+}
+
+/** Whole calendar months from one day to another. */
+function monthsBetween(from: string, to: string): number {
+	const [fromYear, fromMonth, fromDay] = from.split('-').map(Number);
+	const [toYear, toMonth, toDay] = to.split('-').map(Number);
+	return (toYear - fromYear) * 12 + (toMonth - fromMonth) - (toDay < fromDay ? 1 : 0);
 }
 
 /** The calendar day `days` after another, e.g. 2 days after `2026-12-30` is `2027-01-01`. */
