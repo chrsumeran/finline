@@ -1,9 +1,13 @@
 <script lang="ts">
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { page } from '$app/state';
-	import Alert from '#lib/components/Alert.svelte';
 	import Buddy from '#lib/components/Buddy.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import * as Alert from '#lib/components/ui/alert/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Field from '#lib/components/ui/field/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import * as InputGroup from '#lib/components/ui/input-group/index.js';
 	import type { PageProps } from './$types';
 
 	let { form }: PageProps = $props();
@@ -123,7 +127,7 @@
 			{#if step === 'email'}
 				<div class="flex flex-col gap-2 lg:gap-2.5">
 					<h1 class="text-h1 lg:text-display">Welcome to your fish room</h1>
-					<p class="text-body text-fg-muted lg:text-lg lg:leading-[27px]">
+					<p class="text-body text-muted-foreground lg:text-lg lg:leading-[27px]">
 						We'll email you a sign-in link. No password to remember.
 					</p>
 				</div>
@@ -131,13 +135,17 @@
 				<form method="POST" action="?/send" use:enhance={submit} class="flex flex-col gap-3.5">
 					<input type="hidden" name="next" value={next} />
 					{#if linkFailed && !form}
-						<Alert tone="warning">That sign-in link has expired or was already used. Request a new one below.</Alert>
+						<Alert.Root variant="warning">
+							<Icon name="warning" />
+							<Alert.Description>
+								That sign-in link has expired or was already used. Request a new one below.
+							</Alert.Description>
+						</Alert.Root>
 					{/if}
-					<div class="flex flex-col gap-2">
-						<label for="email" class="text-sm font-extrabold lg:text-[15px]">Email</label>
-						<div class="field">
-							<Icon name="email" size={22} />
-							<input
+					<Field.Field>
+						<Field.Label for="email">Email</Field.Label>
+						<InputGroup.Root>
+							<InputGroup.Input
 								id="email"
 								type="email"
 								name="email"
@@ -147,17 +155,21 @@
 								placeholder="you@example.com"
 								required
 							/>
-						</div>
-					</div>
+							<InputGroup.Addon><Icon name="email" size={22} /></InputGroup.Addon>
+						</InputGroup.Root>
+					</Field.Field>
 					{#if form?.error && form.step === 'email'}
-						<Alert>{form.error}</Alert>
+						<Alert.Root variant="destructive">
+							<Icon name="warning" />
+							<Alert.Description>{form.error}</Alert.Description>
+						</Alert.Root>
 					{/if}
-					<button class="btn btn-primary w-full" disabled={pending}>
+					<Button type="submit" class="w-full" disabled={pending}>
 						{pending ? 'Sending…' : 'Send me a link'}
-					</button>
+					</Button>
 				</form>
 
-				<p class="flex items-start gap-2.5 text-sm font-semibold text-fg-muted lg:text-[15px] lg:leading-[22px]">
+				<p class="flex items-start gap-2.5 text-sm font-semibold text-muted-foreground lg:text-[15px] lg:leading-[22px]">
 					<Icon name="drop" size={20} class="mt-px text-primary" />
 					<span>
 						<span class="lg:hidden">Open the email on this phone and tap the link.</span>
@@ -168,9 +180,9 @@
 			{:else}
 				<div class="flex flex-col gap-2 lg:gap-2.5">
 					<h1 class="text-h1 lg:text-display">Check your email</h1>
-					<p class="text-body text-fg-muted lg:text-lg lg:leading-[27px]">
+					<p class="text-body text-muted-foreground lg:text-lg lg:leading-[27px]">
 						{form?.resent ? 'We sent a new link' : 'We sent a sign-in link'} to
-						<strong class="font-extrabold wrap-anywhere text-fg">{form?.email}</strong>. Open it on this device, or type
+						<strong class="font-extrabold wrap-anywhere text-foreground">{form?.email}</strong>. Open it on this device, or type
 						the code from the email.
 					</p>
 				</div>
@@ -178,28 +190,29 @@
 				<form method="POST" action="?/verify" use:enhance={submit} class="flex flex-col gap-3.5">
 					<input type="hidden" name="email" value={form?.email} />
 					<input type="hidden" name="next" value={next} />
-					<div class="flex flex-col gap-2">
-						<label for="code" class="text-sm font-extrabold lg:text-[15px]">Code</label>
-						<div class="field">
-							<input
-								id="code"
-								name="code"
-								class="text-center text-2xl font-black tracking-[0.35em] tabular-nums placeholder:text-field"
-								inputmode="numeric"
-								autocomplete="one-time-code"
-								pattern="[0-9]*"
-								maxlength="10"
-								placeholder="000000"
-								required
-							/>
-						</div>
-					</div>
+					<Field.Field>
+						<Field.Label for="code">Code</Field.Label>
+						<Input
+							id="code"
+							name="code"
+							class="text-center text-2xl font-black tracking-[0.35em] tabular-nums placeholder:text-input"
+							inputmode="numeric"
+							autocomplete="one-time-code"
+							pattern="[0-9]*"
+							maxlength={10}
+							placeholder="000000"
+							required
+						/>
+					</Field.Field>
 					{#if form?.error}
-						<Alert>{form.error}</Alert>
+						<Alert.Root variant="destructive">
+							<Icon name="warning" />
+							<Alert.Description>{form.error}</Alert.Description>
+						</Alert.Root>
 					{/if}
-					<button class="btn btn-primary w-full" disabled={pending}>
+					<Button type="submit" class="w-full" disabled={pending}>
 						{pending ? 'Checking…' : 'Sign in'}
-					</button>
+					</Button>
 				</form>
 
 				<div class="grid grid-cols-2 gap-3">
@@ -207,11 +220,13 @@
 						<input type="hidden" name="email" value={form?.email} />
 						<input type="hidden" name="next" value={next} />
 						<input type="hidden" name="resend" value="1" />
-						<button class="btn btn-sm btn-soft w-full" disabled={pending}>Send new email</button>
+						<Button type="submit" variant="secondary" size="sm" class="w-full" disabled={pending}>
+							Send new email
+						</Button>
 					</form>
-					<button type="button" class="btn btn-sm btn-soft w-full" onclick={() => (changingEmail = true)}>
+					<Button variant="secondary" size="sm" class="w-full" onclick={() => (changingEmail = true)}>
 						Change email
-					</button>
+					</Button>
 				</div>
 			{/if}
 		</div>

@@ -3,6 +3,7 @@
 	import EmptyCard from '#lib/components/EmptyCard.svelte';
 	import Icon, { type IconName } from '#lib/components/Icon.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
+	import * as Item from '#lib/components/ui/item/index.js';
 	import { describeDay, localTimeZone } from '#lib/today.js';
 	import type { PageProps } from './$types';
 
@@ -39,13 +40,11 @@
 </div>
 
 {#snippet quietRow(icon: IconName, title: string, body: string)}
-	<div class="flex items-center gap-3 rounded-xl border border-line py-2.5 pr-3 pl-3.5">
-		<span class="grid size-10 shrink-0 place-items-center rounded-tile bg-surface text-fg-muted">
-			<Icon name={icon} size={22} />
-		</span>
-		<div class="flex min-w-0 flex-col gap-px">
-			<p class="text-[15px]/5 font-extrabold">{title}</p>
-			<p class="text-[13px]/[18px] font-semibold text-pretty text-fg-muted">{body}</p>
-		</div>
-	</div>
+	<Item.Root variant="outline">
+		<Item.Media variant="icon"><Icon name={icon} size={22} /></Item.Media>
+		<Item.Content>
+			<Item.Title>{title}</Item.Title>
+			<Item.Description>{body}</Item.Description>
+		</Item.Content>
+	</Item.Root>
 {/snippet}

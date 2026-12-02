@@ -7,7 +7,7 @@
 
 <!-- Desktop (lg and up): a sidebar in place of the tab bar. -->
 <aside
-	class="sticky top-0 hidden h-dvh w-58 shrink-0 flex-col gap-5 overflow-y-auto border-r border-line bg-surface px-4 py-6 lg:flex"
+	class="sticky top-0 hidden h-dvh w-58 shrink-0 flex-col gap-5 overflow-y-auto border-r border-border bg-card px-4 py-6 lg:flex"
 >
 	<div class="flex items-center gap-2.5 px-1.5">
 		<span class="w-13 shrink-0"><Buddy /></span>
@@ -26,7 +26,7 @@
 							'flex min-h-[46px] items-center gap-3 rounded-tile px-3.5 text-[15px] transition-colors duration-200 ease-water',
 							active
 								? 'bg-primary-soft font-black text-primary'
-								: 'font-extrabold text-fg-muted hover:bg-background hover:text-fg'
+								: 'font-extrabold text-muted-foreground hover:bg-background hover:text-foreground'
 						]}
 					>
 						<Icon name={section.icon} size={22} />

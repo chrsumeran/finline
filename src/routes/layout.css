@@ -1,10 +1,17 @@
 @import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn-svelte/tailwind.css';
 
 /*
  * "Planted tank" design system: sand neutrals, water teal and one warm betta coral.
- * The raw tokens below switch between the Day tank (light) and the Night tank (dark).
- * Tailwind reads them through `@theme inline`, so components use `bg-surface`, `text-fg-muted`,
- * `border-line`, … and never need `dark:` variants.
+ * The raw tokens below switch between the Day tank (light) and the Night tank (dark). They use
+ * shadcn-svelte's names, so its components (src/lib/components/ui) fit the design. The design
+ * canvas names some of them differently:
+ *   --bg → --background    --surface → --card    --raised → --popover    --ink → --foreground
+ *   --muted → --muted-foreground    --line → --border    --field → --input
+ *   --on-primary → --primary-foreground    --accent → --coral    --danger → --destructive
+ * Tailwind reads them through `@theme inline`, so components use `bg-card`,
+ * `text-muted-foreground`, `border-border`, … and never need `dark:` variants.
  */
 
 /*
@@ -24,26 +31,26 @@
 
 :root {
 	color-scheme: light;
-	--bg: #f4f1e9;
-	--surface: #fffdf8;
-	--raised: #ffffff;
-	--ink: #1d3a3f;
-	--muted: #4f6567;
-	--line: #e1dacb;
+	--background: #f4f1e9;
+	--card: #fffdf8;
+	--popover: #ffffff;
+	--foreground: #1d3a3f;
+	--muted-foreground: #4f6567;
+	--border: #e1dacb;
 	/* Text field frames: 3:1 against the surfaces they sit on. */
-	--field: #7e8f8d;
+	--input: #7e8f8d;
 	--primary: #1b7278;
-	--on-primary: #ffffff;
+	--primary-foreground: #ffffff;
 	--primary-soft: #dceeec;
-	--accent: #b23f31;
-	--on-accent: #ffffff;
-	--accent-soft: #fbe3dc;
+	--coral: #b23f31;
+	--coral-foreground: #ffffff;
+	--coral-soft: #fbe3dc;
 	--success: #276b44;
 	--success-soft: #ddefe3;
 	--warning: #8c5204;
 	--warning-soft: #fbebcb;
-	--danger: #b2352d;
-	--danger-soft: #f8ddd9;
+	--destructive: #b2352d;
+	--destructive-soft: #f8ddd9;
 	/* Behind fish photos and illustrations. */
 	--photo: #e3ecea;
 	--sand: #eadfc8;
@@ -55,28 +62,38 @@
 	--glow: rgb(255 255 255 / 0.75);
 	--glow-wide: rgb(255 255 255 / 0.75);
 
+	/* shadcn-svelte's other roles reuse the palette, so they follow the theme too. */
+	--card-foreground: var(--foreground);
+	--popover-foreground: var(--foreground);
+	--secondary: var(--primary-soft);
+	--secondary-foreground: var(--primary);
+	--accent: var(--primary-soft);
+	--accent-foreground: var(--primary);
+	--muted: var(--photo);
+	--ring: var(--primary);
+
 	/* Night is not an inversion: deep blue-green water, moonlit text, teal and coral glow a little. */
 	@variant dark {
 		color-scheme: dark;
-		--bg: #0a1a20;
-		--surface: #11262e;
-		--raised: #17323b;
-		--ink: #e4efeb;
-		--muted: #9db6b3;
-		--line: #22414a;
-		--field: #5a7a7c;
+		--background: #0a1a20;
+		--card: #11262e;
+		--popover: #17323b;
+		--foreground: #e4efeb;
+		--muted-foreground: #9db6b3;
+		--border: #22414a;
+		--input: #5a7a7c;
 		--primary: #5dc6bf;
-		--on-primary: #06292a;
+		--primary-foreground: #06292a;
 		--primary-soft: #173e42;
-		--accent: #ff8c75;
-		--on-accent: #2a0e08;
-		--accent-soft: #3a2522;
+		--coral: #ff8c75;
+		--coral-foreground: #2a0e08;
+		--coral-soft: #3a2522;
 		--success: #7dcb9e;
 		--success-soft: #173a2a;
 		--warning: #f0b65a;
 		--warning-soft: #3a2e17;
-		--danger: #ff8279;
-		--danger-soft: #3d2022;
+		--destructive: #ff8279;
+		--destructive-soft: #3d2022;
 		--photo: #0f242b;
 		--sand: #2a3a36;
 		--scrim: rgb(2 10 12 / 0.62);
@@ -89,33 +106,44 @@
 }
 
 @theme inline {
-	--color-background: var(--bg);
-	--color-surface: var(--surface);
-	--color-raised: var(--raised);
-	--color-fg: var(--ink);
-	--color-fg-muted: var(--muted);
-	--color-line: var(--line);
-	--color-field: var(--field);
+	--color-background: var(--background);
+	--color-foreground: var(--foreground);
+	--color-card: var(--card);
+	--color-card-foreground: var(--card-foreground);
+	--color-popover: var(--popover);
+	--color-popover-foreground: var(--popover-foreground);
 	--color-primary: var(--primary);
-	--color-on-primary: var(--on-primary);
+	--color-primary-foreground: var(--primary-foreground);
 	--color-primary-soft: var(--primary-soft);
+	--color-secondary: var(--secondary);
+	--color-secondary-foreground: var(--secondary-foreground);
+	--color-muted: var(--muted);
+	--color-muted-foreground: var(--muted-foreground);
 	--color-accent: var(--accent);
-	--color-on-accent: var(--on-accent);
-	--color-accent-soft: var(--accent-soft);
+	--color-accent-foreground: var(--accent-foreground);
+	--color-coral: var(--coral);
+	--color-coral-foreground: var(--coral-foreground);
+	--color-coral-soft: var(--coral-soft);
 	--color-success: var(--success);
 	--color-success-soft: var(--success-soft);
 	--color-warning: var(--warning);
 	--color-warning-soft: var(--warning-soft);
-	--color-danger: var(--danger);
-	--color-danger-soft: var(--danger-soft);
+	--color-destructive: var(--destructive);
+	--color-destructive-soft: var(--destructive-soft);
+	--color-border: var(--border);
+	--color-input: var(--input);
+	--color-ring: var(--ring);
 	--color-photo: var(--photo);
 	--color-sand: var(--sand);
 	--color-scrim: var(--scrim);
 
-	/* Elevation: card (fish cards), float (tab bar, FAB), sheet (quick-add). */
+	/* Elevation: card (fish cards), float (tab bar, FAB), sheet (quick-add). shadcn-svelte's
+	   components use Tailwind's md and lg shadows, so those get the tank's tinted ones too. */
 	--shadow-card: var(--shadow);
 	--shadow-float: var(--shadow-2);
 	--shadow-sheet: var(--shadow-3);
+	--shadow-md: var(--shadow);
+	--shadow-lg: var(--shadow-2);
 }
 
 @theme {
@@ -170,13 +198,18 @@
 }
 
 @layer base {
+	/* Bare `border` utilities get the design's line color, as shadcn-svelte's components expect. */
+	* {
+		border-color: var(--border);
+	}
+
 	html {
-		background-color: var(--bg);
+		background-color: var(--background);
 	}
 
 	body {
 		min-height: 100dvh;
-		color: var(--ink);
+		color: var(--foreground);
 		font-weight: 600;
 		background-image: radial-gradient(90% 26% at 50% 0%, var(--glow), transparent);
 		background-repeat: no-repeat;
@@ -192,124 +225,7 @@
 
 	/* Keyboard focus: a 3px primary ring, 2px outside the control. */
 	:focus-visible {
-		outline: 3px solid var(--primary);
+		outline: 3px solid var(--ring);
 		outline-offset: 2px;
-	}
-}
-
-/* Surface card: settings groups, fish and spawn cards. */
-@utility card {
-	border-radius: 1.375rem;
-	background-color: var(--surface);
-	box-shadow: var(--shadow);
-}
-
-/* Buttons are 54px tall (full width on phones) for one-handed use at the fish rack. */
-@utility btn {
-	display: inline-flex;
-	min-height: 3.375rem;
-	align-items: center;
-	justify-content: center;
-	gap: 0.5rem;
-	border-radius: 1rem;
-	padding-inline: 1.375rem;
-	font-size: 1.0625rem;
-	line-height: 1.5rem;
-	font-weight: 900;
-	text-align: center;
-	cursor: pointer;
-	transition-property: background-color, color, box-shadow, transform, opacity;
-	transition-duration: 200ms;
-	transition-timing-function: var(--ease-water);
-
-	&:active {
-		transform: scale(0.98);
-	}
-
-	&:disabled {
-		opacity: 0.6;
-		pointer-events: none;
-	}
-}
-
-/* Secondary actions: 44px, still a full touch target. */
-@utility btn-sm {
-	min-height: 2.75rem;
-	border-radius: 0.875rem;
-	padding-inline: 1rem;
-	font-size: 0.875rem;
-	line-height: 1.25rem;
-}
-
-@utility btn-primary {
-	background-color: var(--primary);
-	color: var(--on-primary);
-
-	@media (hover: hover) {
-		&:hover {
-			background-color: color-mix(in oklab, var(--primary) 86%, var(--ink));
-		}
-	}
-}
-
-/* Soft buttons keep their fill on hover (it would dim the text) and gain a frame instead. */
-@utility btn-soft {
-	background-color: var(--primary-soft);
-	color: var(--primary);
-
-	@media (hover: hover) {
-		&:hover {
-			box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--primary) 40%, transparent);
-		}
-	}
-}
-
-@utility btn-danger {
-	background-color: var(--danger-soft);
-	color: var(--danger);
-
-	@media (hover: hover) {
-		&:hover {
-			box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--danger) 40%, transparent);
-		}
-	}
-}
-
-/*
- * Text field. The frame sits on a wrapper so an icon can live inside it, and trades its 1.5px
- * frame for a 2px primary one while the input has focus. Input styles have zero specificity, so
- * utilities on the input (e.g. `text-2xl`) win. 17px text keeps iOS from zooming in on focus.
- */
-@utility field {
-	display: flex;
-	min-height: 3.375rem;
-	align-items: center;
-	gap: 0.625rem;
-	border-radius: 1rem;
-	background-color: var(--surface);
-	padding-inline: 1rem;
-	color: var(--muted);
-	box-shadow: inset 0 0 0 1.5px var(--field);
-	transition: box-shadow 200ms var(--ease-water);
-
-	&:focus-within {
-		box-shadow: inset 0 0 0 2px var(--primary);
-	}
-
-	:where(& > input) {
-		align-self: stretch;
-		min-width: 0;
-		flex: 1;
-		border: 0;
-		background: transparent;
-		font-size: 1.0625rem;
-		font-weight: 700;
-		color: var(--ink);
-		outline: none;
-	}
-
-	:where(& > input)::placeholder {
-		color: var(--muted);
-		opacity: 1;
 	}
 }

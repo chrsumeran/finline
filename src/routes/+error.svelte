@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import Buddy from '#lib/components/Buddy.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
 
 	const notFound = $derived(page.status === 404);
 </script>
@@ -35,10 +36,10 @@
 
 	<div class="flex flex-col gap-2">
 		<h1 class="text-h1">{notFound ? 'This page swam away' : 'Something went wrong'}</h1>
-		<p class="text-body text-balance text-fg-muted">
+		<p class="text-body text-balance text-muted-foreground">
 			{notFound ? "There's nothing at this address in your fish room." : (page.error?.message ?? 'Please try again.')}
 		</p>
 	</div>
 
-	<a href="/" class="btn btn-primary w-full max-w-xs">Back home</a>
+	<Button href="/" class="w-full max-w-xs">Back home</Button>
 </main>
