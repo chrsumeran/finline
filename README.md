@@ -13,7 +13,7 @@ after each one:
 5. Reminders and web push
 
 **Stack:** SvelteKit 3 (Svelte 5 runes) + TypeScript · Tailwind CSS 4 · Supabase (Postgres, Auth,
-Storage, Edge Functions, Cron) · zod · Vitest · Phosphor icons · Vercel
+Storage, Edge Functions, Cron) · zod · Vitest · Vercel
 
 ## Local development
 
@@ -80,16 +80,19 @@ Your data is always loaded fresh, and an offline page shows when there's no conn
 ```
 src/
   env.ts               typed, validated environment variables
-  hooks.server.ts      per-request Supabase client + auth guard
+  hooks.server.ts      per-request Supabase client, auth guard, theme and time zone cookies
   service-worker/      app-shell cache + offline page
   lib/
     auth.ts            session check and safe post-login redirects (unit tested)
     supabase.ts        browser client (for direct uploads to Storage)
     database.types.ts  generated with `pnpm db:types`
-    components/        TabBar, PageHeader, EmptyState, Alert
+    theme.ts           the Appearance choice: Day, Night tank or match the device (unit tested)
+    today.ts           greeting and date in the browser's time zone (unit tested)
+    nav.ts             the five sections, shared by the tab bar and the sidebar
+    components/        Icon, Buddy, TabBar, Sidebar, PageHeader, EmptyState, EmptyCard, Alert
   routes/
     login/, auth/      sign-in
-    (app)/             signed-in pages with the bottom tab bar
+    (app)/             signed-in pages: bottom tab bar on phones, sidebar from 1024px
 supabase/
   migrations/0001_init.sql   the schema from the spec, unchanged
   templates/                 sign-in email templates
@@ -102,7 +105,16 @@ supabase/
   `import { safeRedirectPath } from '#lib/auth.js'`.
 - Declare environment variables in `src/env.ts` (validated with zod), then import them from
   `$app/env/public` or `$app/env/private`.
-- Icons come from Phosphor: `import FishIcon from 'phosphor-svelte/lib/FishIcon'`.
-- Colors are semantic tokens that switch with light/dark mode (`bg-surface`, `text-ink`,
-  `text-ink-muted`, `text-accent`, `bg-accent-soft`, …), and `card`, `btn btn-primary`, `btn-quiet` and
-  `field` are shared utilities. They're all defined in `src/routes/layout.css`.
+- The look is the "Planted tank" design. Its tokens live in `src/routes/layout.css`:
+  - Colors switch between the Day and Night tank, so components never need `dark:` variants:
+    `bg-background`, `bg-surface`, `bg-raised`, `text-fg`, `text-fg-muted`, `border-line`,
+    `text-primary`, `bg-primary-soft`, `text-accent`, `bg-danger-soft`, …
+  - Type scale: `text-display`, `text-h1`, `text-h2`, `text-h3`, `text-body`, `text-caption`, in
+    Nunito (loaded from Google Fonts in `app.html`; offline it falls back to the system's rounded font).
+  - Shapes: `rounded-tile`, `rounded-card`, `shadow-card`, `shadow-float`, `shadow-sheet`.
+  - Shared utilities: `card`, `field`, and `btn` with `btn-primary`, `btn-soft` or `btn-danger`
+    (`btn-sm` for the small size).
+- Icons are the design's own set: `<Icon name="fish" />` from `#lib/components/Icon.svelte`. Add new
+  ones there, drawn on the same 24px grid with 1.8 strokes.
+- Night tank follows the device unless Settings pins a theme. The choice is a per-device `theme`
+  cookie that `hooks.server.ts` renders as `class="light"` or `class="dark"` on `<html>`.
