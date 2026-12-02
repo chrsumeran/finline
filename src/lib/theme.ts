@@ -9,7 +9,7 @@ export type Theme = (typeof THEMES)[number];
 export const THEME_COOKIE = 'theme';
 
 /** Each theme's page background, for the browser's `theme-color`. */
-export const THEME_COLORS = { light: '#ffffff', dark: '#09090b' } as const;
+export const THEME_COLORS = { light: '#fafafa', dark: '#09090b' } as const;
 
 export function isTheme(value: unknown): value is Theme {
 	return typeof value === 'string' && (THEMES as readonly string[]).includes(value);

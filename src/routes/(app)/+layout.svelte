@@ -24,7 +24,7 @@
 >
 	<AppSidebar email={data.user?.email ?? ''} />
 
-	<Sidebar.Inset>
+	<Sidebar.Inset class="bg-page">
 		<!-- From 768px: where you are, and beside Fish and Spawns, the toggle for their list. -->
 		<header class="sticky top-0 z-10 hidden h-12 shrink-0 items-center gap-2 border-b bg-background px-4 md:flex">
 			{#if section?.panel}
@@ -56,11 +56,15 @@
 			{/if}
 		</header>
 
-		<!-- Phones keep clear of the notch, the rounded corners and the tab bar. -->
+		<!-- Phones keep clear of the notch, the rounded corners and the tab bar. Beside a list the
+		     page is narrower, so it keeps a smaller gutter and measure. -->
 		<div
-			class="flex flex-1 flex-col pt-[max(1.5rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(5.5rem+env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] md:p-6 lg:p-8"
+			class={[
+				'flex flex-1 flex-col pt-[max(1.5rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(5.5rem+env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] md:p-6',
+				section?.panel ? 'lg:p-8' : 'lg:px-10 lg:pt-8 lg:pb-12'
+			]}
 		>
-			<div class="mx-auto flex w-full max-w-5xl flex-1 flex-col">
+			<div class={['mx-auto flex w-full flex-1 flex-col', section?.panel ? 'max-w-5xl' : 'max-w-6xl']}>
 				{@render children()}
 			</div>
 		</div>

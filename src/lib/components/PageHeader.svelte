@@ -40,9 +40,9 @@
 			</a>
 		{/if}
 		{#if eyebrow}
-			<p class="text-sm text-muted-foreground tabular-nums">{eyebrow}</p>
+			<p class="text-[13px]/[18px] text-muted-foreground tabular-nums">{eyebrow}</p>
 		{/if}
-		<h1 class="text-3xl font-bold tracking-tight wrap-anywhere md:text-2xl md:font-semibold">{title}</h1>
+		<h1 class="text-3xl font-semibold tracking-[-0.022em] wrap-anywhere md:text-[28px]/[34px]">{title}</h1>
 		{#if description}
 			<p class="text-sm text-muted-foreground">{description}</p>
 		{/if}

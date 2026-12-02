@@ -1,12 +1,16 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn-svelte/tailwind.css';
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
 
 /*
- * shadcn-svelte's theme: zinc neutrals with one teal accent, in the system font.
- * Components use the role names (`bg-background`, `bg-card`, `text-muted-foreground`,
- * `bg-primary`, `border-border`, `bg-sidebar`, …), which switch between light and dark here,
- * so they never need `dark:` color overrides of their own.
+ * The redesign's theme: zinc neutrals, one teal accent and Geist, on a page a step darker
+ * than its cards. Components use shadcn-svelte's role names (`bg-background`, `bg-card`,
+ * `text-muted-foreground`, `bg-primary`, `border-border`, `bg-sidebar`, …) and a few of the
+ * redesign's own (`bg-page`, `text-ink-soft`, `bg-warning-soft`, `bg-stage-3`, `bg-kind-water`, …).
+ * Every one of them switches between light and dark here, so components never need `dark:`
+ * color overrides of their own.
  */
 
 /*
@@ -26,76 +30,167 @@
 
 :root {
 	color-scheme: light;
-	--radius: 0.5rem;
+	/* Corners step down from 12 (cards, dialogs) to 10 (alerts, tabs), 8 (buttons, fields,
+	   photos) and 6 (badges, small buttons). See the radius scale below. */
+	--radius: 0.625rem;
 
-	--background: oklch(1 0 0);
-	--foreground: oklch(0.141 0.005 285.823);
-	--card: oklch(1 0 0);
-	--card-foreground: oklch(0.141 0.005 285.823);
-	--popover: oklch(1 0 0);
-	--popover-foreground: oklch(0.141 0.005 285.823);
-	--primary: oklch(0.511 0.096 186.391);
-	--primary-foreground: oklch(0.984 0.014 180.72);
-	--secondary: oklch(0.967 0.001 286.375);
-	--secondary-foreground: oklch(0.21 0.006 285.885);
-	--muted: oklch(0.967 0.001 286.375);
-	/* 5:1 on white and on muted surfaces. */
-	--muted-foreground: oklch(0.52 0.016 286);
-	--accent: oklch(0.967 0.001 286.375);
-	--accent-foreground: oklch(0.21 0.006 285.885);
-	--destructive: oklch(0.577 0.245 27.325);
-	--border: oklch(0.92 0.004 286.32);
+	/* The page behind the cards. */
+	--page: #fafafa;
+	--background: #ffffff;
+	--foreground: #09090b;
+	--card: #ffffff;
+	--card-foreground: #09090b;
+	--popover: #ffffff;
+	--popover-foreground: #09090b;
+	--primary: #00786f;
+	--primary-foreground: #f0fdfa;
+	--primary-hover: #00675f;
+	--secondary: #f4f4f5;
+	--secondary-foreground: #18181b;
+	--muted: #f4f4f5;
+	/* Meta text: 5.4:1 on white, 4.9:1 on muted fills. */
+	--muted-foreground: #686872;
+	/* Secondary text, between the two: notes, labels, links in running text. */
+	--ink-soft: #3f3f46;
+	--accent: #f4f4f5;
+	--accent-foreground: #18181b;
+	/* The teal tint behind a picked tile, the all-done note and a new log entry. */
+	--accent-soft: #e8f3f2;
+	--destructive: #c10007;
+	--destructive-soft: #fdebeb;
+	/* Dots and bars, where the color fills a shape instead of drawing text. */
+	--destructive-mark: #e7000b;
+	/* Due today. */
+	--warning: #b04800;
+	--warning-soft: #fef3e2;
+	--warning-mark: #f59e0b;
+	--border: #e4e4e7;
+	/* Dashed outlines and other lines that must read as a shape, not a divider. */
+	--line-strong: #d4d4d8;
 	/* Text field frames: 3:1 against the surfaces they sit on, so fields stay easy to find. */
-	--input: oklch(0.65 0.012 286);
-	--ring: oklch(0.6 0.118 184.704);
+	--input: #8e8e96;
+	--ring: #009689;
 
-	--sidebar: oklch(0.985 0 0);
-	--sidebar-foreground: oklch(0.141 0.005 285.823);
-	--sidebar-primary: oklch(0.511 0.096 186.391);
-	--sidebar-primary-foreground: oklch(0.984 0.014 180.72);
-	--sidebar-accent: oklch(0.94 0.004 286);
-	--sidebar-accent-foreground: oklch(0.21 0.006 285.885);
-	--sidebar-border: oklch(0.92 0.004 286.32);
-	--sidebar-ring: oklch(0.6 0.118 184.704);
+	/* A spawn's stages, conditioning to growing out, light to deep teal. */
+	--stage-0: #e4e4e7;
+	--stage-1: #00bba7;
+	--stage-2: #009689;
+	--stage-3: #00786f;
+	--stage-4: #005f5a;
+	--stage-5: #022f2e;
+	--stage-done: #a1a1aa;
+
+	/* Care log kinds: a mark for charts, a tint behind the icon and the icon on that tint. */
+	--kind-water: #257de0;
+	--kind-water-tint: #e5effb;
+	--kind-water-ink: #1757ac;
+	--kind-feeding: #f47230;
+	--kind-feeding-tint: #feeee6;
+	--kind-feeding-ink: #b4471a;
+	--kind-health: #00b894;
+	--kind-health-tint: #e0f6f2;
+	--kind-health-ink: #00735c;
+	--kind-note: #f2a600;
+	--kind-note-tint: #fdf4e0;
+	--kind-note-ink: #8a5e00;
+
+	/* A hairline inside every photo, so a pale fish keeps its edge on a white card. */
+	--photo-ring: rgb(9 9 11 / 0.08);
+
+	--sidebar: #fafafa;
+	--sidebar-foreground: #09090b;
+	--sidebar-primary: #00786f;
+	--sidebar-primary-foreground: #f0fdfa;
+	--sidebar-accent: #ebebee;
+	--sidebar-accent-foreground: #09090b;
+	--sidebar-border: #e4e4e7;
+	--sidebar-ring: #009689;
 
 	@variant dark {
 		color-scheme: dark;
-		--background: oklch(0.141 0.005 285.823);
-		--foreground: oklch(0.985 0 0);
-		--card: oklch(0.21 0.006 285.885);
-		--card-foreground: oklch(0.985 0 0);
-		--popover: oklch(0.21 0.006 285.885);
-		--popover-foreground: oklch(0.985 0 0);
-		--primary: oklch(0.704 0.14 182.503);
-		--primary-foreground: oklch(0.277 0.046 192.524);
-		--secondary: oklch(0.274 0.006 286.033);
-		--secondary-foreground: oklch(0.985 0 0);
-		--muted: oklch(0.274 0.006 286.033);
-		--muted-foreground: oklch(0.705 0.015 286.067);
-		--accent: oklch(0.274 0.006 286.033);
-		--accent-foreground: oklch(0.985 0 0);
-		--destructive: oklch(0.704 0.191 22.216);
-		--border: oklch(1 0 0 / 10%);
-		--input: oklch(0.52 0.012 286);
-		--ring: oklch(0.704 0.14 182.503);
+		--page: #09090b;
+		--background: #09090b;
+		--foreground: #fafafa;
+		--card: #18181b;
+		--card-foreground: #fafafa;
+		/* Menus and dialogs sit a step above the cards they open from. */
+		--popover: #303035;
+		--popover-foreground: #fafafa;
+		--primary: #00bba7;
+		--primary-foreground: #022f2e;
+		--primary-hover: #00d5be;
+		--secondary: #27272a;
+		--secondary-foreground: #fafafa;
+		--muted: #27272a;
+		--muted-foreground: #9f9fa9;
+		--ink-soft: #d4d4d8;
+		--accent: #27272a;
+		--accent-foreground: #fafafa;
+		--accent-soft: #152f2f;
+		--destructive: #ff6467;
+		--destructive-soft: #382326;
+		--destructive-mark: #ff6467;
+		--warning: #ffb900;
+		--warning-soft: #342b18;
+		--warning-mark: #ffb900;
+		--border: rgb(255 255 255 / 0.1);
+		--line-strong: rgb(255 255 255 / 0.16);
+		--input: #686870;
+		--ring: #00bba7;
 
-		--sidebar: oklch(0.21 0.006 285.885);
-		--sidebar-foreground: oklch(0.985 0 0);
-		--sidebar-primary: oklch(0.704 0.14 182.503);
-		--sidebar-primary-foreground: oklch(0.277 0.046 192.524);
-		--sidebar-accent: oklch(0.274 0.006 286.033);
-		--sidebar-accent-foreground: oklch(0.985 0 0);
-		--sidebar-border: oklch(1 0 0 / 10%);
-		--sidebar-ring: oklch(0.704 0.14 182.503);
+		--stage-0: #27272a;
+		--stage-1: #005f5a;
+		--stage-2: #00786f;
+		--stage-3: #009689;
+		--stage-4: #00bba7;
+		--stage-5: #00d5be;
+		--stage-done: #71717a;
+
+		--kind-water: #338ced;
+		--kind-water-tint: #1d2f45;
+		--kind-water-ink: #338ced;
+		--kind-feeding: #e76624;
+		--kind-feeding-tint: #41281d;
+		--kind-feeding-ink: #e76624;
+		--kind-health: #00a888;
+		--kind-health-tint: #133531;
+		--kind-health-ink: #00a888;
+		--kind-note: #d28e05;
+		--kind-note-tint: #3d3017;
+		--kind-note-ink: #d28e05;
+
+		--photo-ring: rgb(255 255 255 / 0.08);
+
+		--sidebar: #18181b;
+		--sidebar-foreground: #fafafa;
+		--sidebar-primary: #00bba7;
+		--sidebar-primary-foreground: #022f2e;
+		--sidebar-accent: #27272a;
+		--sidebar-accent-foreground: #fafafa;
+		--sidebar-border: rgb(255 255 255 / 0.1);
+		--sidebar-ring: #00bba7;
 	}
+}
+
+@theme {
+	--font-sans: 'Geist Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+	/* Dates, times, counts and percentages, so columns of them line up. */
+	--font-mono: 'Geist Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+	/* Motion: things enter with `ease-enter` and move with `ease-move`; fades are linear.
+	   Durations: 100 hover and press, 150 fades and switches, 200 rows and tabs, 250 stages. */
+	--ease-enter: cubic-bezier(0.2, 0, 0, 1);
+	--ease-move: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 @theme inline {
 	--radius-sm: calc(var(--radius) - 4px);
 	--radius-md: calc(var(--radius) - 2px);
 	--radius-lg: var(--radius);
-	--radius-xl: calc(var(--radius) + 4px);
+	--radius-xl: calc(var(--radius) + 2px);
+	--radius-2xl: calc(var(--radius) + 6px);
 
+	--color-page: var(--page);
 	--color-background: var(--background);
 	--color-foreground: var(--foreground);
 	--color-card: var(--card);
@@ -104,16 +199,47 @@
 	--color-popover-foreground: var(--popover-foreground);
 	--color-primary: var(--primary);
 	--color-primary-foreground: var(--primary-foreground);
+	--color-primary-hover: var(--primary-hover);
 	--color-secondary: var(--secondary);
 	--color-secondary-foreground: var(--secondary-foreground);
 	--color-muted: var(--muted);
 	--color-muted-foreground: var(--muted-foreground);
+	--color-ink-soft: var(--ink-soft);
 	--color-accent: var(--accent);
 	--color-accent-foreground: var(--accent-foreground);
+	--color-accent-soft: var(--accent-soft);
 	--color-destructive: var(--destructive);
+	--color-destructive-soft: var(--destructive-soft);
+	--color-destructive-mark: var(--destructive-mark);
+	--color-warning: var(--warning);
+	--color-warning-soft: var(--warning-soft);
+	--color-warning-mark: var(--warning-mark);
 	--color-border: var(--border);
+	--color-line-strong: var(--line-strong);
 	--color-input: var(--input);
 	--color-ring: var(--ring);
+
+	--color-stage-0: var(--stage-0);
+	--color-stage-1: var(--stage-1);
+	--color-stage-2: var(--stage-2);
+	--color-stage-3: var(--stage-3);
+	--color-stage-4: var(--stage-4);
+	--color-stage-5: var(--stage-5);
+	--color-stage-done: var(--stage-done);
+
+	--color-kind-water: var(--kind-water);
+	--color-kind-water-tint: var(--kind-water-tint);
+	--color-kind-water-ink: var(--kind-water-ink);
+	--color-kind-feeding: var(--kind-feeding);
+	--color-kind-feeding-tint: var(--kind-feeding-tint);
+	--color-kind-feeding-ink: var(--kind-feeding-ink);
+	--color-kind-health: var(--kind-health);
+	--color-kind-health-tint: var(--kind-health-tint);
+	--color-kind-health-ink: var(--kind-health-ink);
+	--color-kind-note: var(--kind-note);
+	--color-kind-note-tint: var(--kind-note-tint);
+	--color-kind-note-ink: var(--kind-note-ink);
+
 	--color-sidebar: var(--sidebar);
 	--color-sidebar-foreground: var(--sidebar-foreground);
 	--color-sidebar-primary: var(--sidebar-primary);
@@ -130,7 +256,7 @@
 	}
 
 	body {
-		@apply bg-background text-foreground antialiased;
+		@apply bg-page text-foreground antialiased;
 		-webkit-tap-highlight-color: transparent;
 	}
 
@@ -139,5 +265,81 @@
 	:focus-visible {
 		outline: 2px solid var(--ring);
 		outline-offset: 2px;
+	}
+}
+
+/*
+ * Motion. Every animation confirms an action, shows where something went or how far along it
+ * is; nothing plays when a page opens, and only the fish loader loops. Svelte transitions read
+ * `prefersReducedMotion` from svelte/motion for their durations; the CSS ones are here.
+ */
+@layer utilities {
+	/* A photo fades in over its stand-in once it has decoded (see FishPhoto). */
+	.photo-fade {
+		transition: opacity 150ms linear;
+	}
+	.photo-fade[data-loading] {
+		opacity: 0;
+	}
+
+	/* A new entry, or a stage that just moved on, glows teal and fades back. */
+	.tint-new {
+		animation: tint-new 1800ms linear both;
+	}
+
+	/* Things that appear in place: the all-done note, the Undo bar. */
+	.rise-in {
+		animation: rise-in 200ms var(--ease-enter) both;
+	}
+}
+
+@keyframes tint-new {
+	0%,
+	35% {
+		background-color: var(--accent-soft);
+	}
+	100% {
+		background-color: transparent;
+	}
+}
+
+@keyframes rise-in {
+	from {
+		opacity: 0;
+		transform: translateY(6px);
+	}
+}
+
+/* Opening a fish: the photo you picked grows into its profile photo; the rest cross-fades. */
+::view-transition-group(fish-photo) {
+	animation-duration: 250ms;
+	animation-timing-function: var(--ease-move);
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+	animation-duration: 150ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	/* Nothing slides, grows or rolls: changes become 100 ms fades, and their delays stay. */
+	.rise-in {
+		animation-name: fade-in-plain;
+		animation-duration: 100ms;
+	}
+	.tint-new {
+		animation: none;
+	}
+	::view-transition-group(fish-photo) {
+		animation: none;
+	}
+	::view-transition-old(fish-photo),
+	::view-transition-new(fish-photo) {
+		animation-duration: 100ms;
+	}
+}
+
+@keyframes fade-in-plain {
+	from {
+		opacity: 0;
 	}
 }
