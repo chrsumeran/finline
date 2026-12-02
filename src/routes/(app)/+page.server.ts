@@ -34,13 +34,21 @@ export const load: PageServerLoad = async ({ locals: { supabase, timeZone } }) =
 	]);
 	if (fishError || spawnsResult.error || remindersResult.error) error(500, 'Could not load your fish.');
 
+	// The card shows six fish: the newest photos first, so it follows the fish you're photographing
+	// now, then any without a photo, by name.
+	const taken = (photo: { taken_at: string } | undefined) => (photo ? Date.parse(photo.taken_at) : -Infinity);
+	const shown = data
+		.map(({ photos, ...rest }) => ({ ...rest, photo: photos.at(0) }))
+		.sort((a, b) => taken(b.photo) - taken(a.photo) || byName.compare(a.name, b.name))
+		.slice(0, 6);
 	const urls = await signPhotos(
 		supabase,
-		data.flatMap((fish) => fish.photos.map((photo) => photo.storage_path))
+		shown.flatMap((fish) => (fish.photo ? [fish.photo.storage_path] : []))
 	);
-	const fish = data
-		.map(({ photos, ...rest }) => ({ ...rest, photoUrl: photos[0] ? urls.get(photos[0].storage_path) : undefined }))
-		.sort((a, b) => byName.compare(a.name, b.name));
+	const fish = shown.map(({ photo, ...rest }) => ({
+		...rest,
+		photoUrl: photo ? urls.get(photo.storage_path) : undefined
+	}));
 
 	const today = dayKey(new Date(), timeZone);
 	const reminders = remindersResult.data.map(({ spawn, ...reminder }) => ({
@@ -50,7 +58,12 @@ export const load: PageServerLoad = async ({ locals: { supabase, timeZone } }) =
 		spawn: spawn && { id: spawn.id, name: pairName(spawn.sire, spawn.dam) }
 	}));
 
-	return { fish, spawns: spawnsResult.data, reminders: groupReminders(reminders, today, timeZone) };
+	return {
+		fish,
+		activeFish: data.length,
+		spawns: spawnsResult.data,
+		reminders: groupReminders(reminders, today, timeZone)
+	};
 };
 
 export const actions = {

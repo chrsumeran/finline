@@ -104,7 +104,7 @@
 		<Card.Header>
 			<Card.Title><h2>Your fish</h2></Card.Title>
 			{#if data.fish.length > 0}
-				<Card.Description class="tabular-nums">{data.fish.length} active</Card.Description>
+				<Card.Description class="tabular-nums">{data.activeFish} active</Card.Description>
 				<Card.Action>
 					<Button variant="outline" size="sm" href="/fish">View all</Button>
 				</Card.Action>
@@ -113,7 +113,7 @@
 		<Card.Content>
 			{#if data.fish.length > 0}
 				<ul class="grid grid-cols-3 gap-x-2 gap-y-3">
-					{#each data.fish.slice(0, 6) as fish (fish.id)}
+					{#each data.fish as fish (fish.id)}
 						<li>
 							<a href="/fish/{fish.id}" class="group flex flex-col gap-1.5 rounded-lg">
 								<FishPhoto
