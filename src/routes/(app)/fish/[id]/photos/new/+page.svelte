@@ -83,8 +83,14 @@
 		}
 
 		// The photo page starts suggesting tags for a new photo straight away. Page state, unlike
-		// a query parameter, is gone after a reload, so a reload never asks twice.
-		await goto(`/fish/${data.fish.id}/photos/${row.id}`, { replaceState: true, state: { suggestTags: true } });
+		// a query parameter, is gone after a reload, so a reload never asks twice. The upload went
+		// straight to Supabase, so refresh everything: the fish list beside the page shows the
+		// latest photo.
+		await goto(`/fish/${data.fish.id}/photos/${row.id}`, {
+			replace: true,
+			refreshAll: true,
+			state: { suggestTags: true }
+		});
 	}
 </script>
 

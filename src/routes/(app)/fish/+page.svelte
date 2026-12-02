@@ -10,19 +10,19 @@
 
 	let { data }: PageProps = $props();
 
-	const active = $derived(data.fish.filter((fish) => fish.status === 'active'));
+	const active = $derived(data.fishList.filter((fish) => fish.status === 'active'));
 	let tab = $state('active');
 </script>
 
 <PageHeader title="Fish">
 	{#snippet action()}
-		{#if data.fish.length > 0}
+		{#if data.fishList.length > 0}
 			<Button href="/fish/new"><PlusIcon aria-hidden="true" /> Add fish</Button>
 		{/if}
 	{/snippet}
 </PageHeader>
 
-{#if data.fish.length === 0}
+{#if data.fishList.length === 0}
 	<Empty.Root class="border">
 		<Empty.Header>
 			<Empty.Media variant="icon"><FishIcon aria-hidden="true" /></Empty.Media>
@@ -43,7 +43,7 @@
 				Active <span class="text-muted-foreground tabular-nums">{active.length}</span>
 			</Tabs.Trigger>
 			<Tabs.Trigger value="all" class="px-3">
-				All <span class="text-muted-foreground tabular-nums">{data.fish.length}</span>
+				All <span class="text-muted-foreground tabular-nums">{data.fishList.length}</span>
 			</Tabs.Trigger>
 		</Tabs.List>
 		<Tabs.Content value="active">
@@ -55,11 +55,11 @@
 				</p>
 			{/if}
 		</Tabs.Content>
-		<Tabs.Content value="all">{@render grid(data.fish)}</Tabs.Content>
+		<Tabs.Content value="all">{@render grid(data.fishList)}</Tabs.Content>
 	</Tabs.Root>
 {/if}
 
-{#snippet grid(fish: typeof data.fish)}
+{#snippet grid(fish: typeof data.fishList)}
 	<ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
 		{#each fish as item (item.id)}
 			<li><FishCard fish={item} photoUrl={item.photoUrl} /></li>

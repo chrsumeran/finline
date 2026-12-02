@@ -28,9 +28,10 @@
 		<DropdownMenu.Root>
 			<DropdownMenu.Trigger>
 				{#snippet child({ props })}
+					<!-- Avatar-sized in the rail; the menu shows the full address. -->
 					<Sidebar.MenuButton
 						size="lg"
-						class="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+						class="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground md:h-8 md:p-0"
 						{...props}
 					>
 						{@render account()}
@@ -39,7 +40,7 @@
 				{/snippet}
 			</DropdownMenu.Trigger>
 			<DropdownMenu.Content
-				class="w-(--bits-dropdown-menu-anchor-width) min-w-56"
+				class="w-auto max-w-80 min-w-56"
 				side={sidebar.isMobile ? 'bottom' : 'right'}
 				align="end"
 			>

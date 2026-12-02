@@ -4,17 +4,18 @@ import FishIcon from 'phosphor-svelte/lib/FishSimpleIcon';
 import GearSixIcon from 'phosphor-svelte/lib/GearSixIcon';
 import HouseIcon from 'phosphor-svelte/lib/HouseIcon';
 
-export type Section = { href: string; label: string; icon: typeof HouseIcon };
+/** `panel`: from 1024px the sidebar lists the section's fish or spawns beside its pages. */
+export type Section = { href: string; label: string; icon: typeof HouseIcon; panel?: boolean };
 
-/** The four main sections, in the sidebar's main group. */
+/** The four main sections, at the top of the sidebar's rail. */
 export const mainSections: Section[] = [
 	{ href: '/', label: 'Home', icon: HouseIcon },
-	{ href: '/fish', label: 'Fish', icon: FishIcon },
-	{ href: '/spawns', label: 'Spawns', icon: EggIcon },
+	{ href: '/fish', label: 'Fish', icon: FishIcon, panel: true },
+	{ href: '/spawns', label: 'Spawns', icon: EggIcon, panel: true },
 	{ href: '/logs', label: 'Logs', icon: ClipboardTextIcon }
 ];
 
-/** Sits at the bottom of the sidebar, and last in the tab bar. */
+/** Sits at the bottom of the sidebar's rail, and last in the tab bar. */
 export const settingsSection: Section = { href: '/settings', label: 'Settings', icon: GearSixIcon };
 
 /** Every section: the tab bar on phones. */

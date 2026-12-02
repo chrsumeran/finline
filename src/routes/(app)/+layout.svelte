@@ -14,14 +14,23 @@
 	const crumbs = $derived(page.data.crumbs ?? []);
 </script>
 
-<Sidebar.Provider open={data.sidebarOpen}>
+<!-- The sidebar is the rail alone, except from 1024px in Fish and Spawns, where their list joins it. -->
+<Sidebar.Provider
+	open={data.sidebarOpen}
+	style="--sidebar-width: var(--app-sidebar-width);"
+	class={section?.panel
+		? '[--app-sidebar-width:calc(var(--sidebar-width-icon)_+_1px)] lg:[--app-sidebar-width:22rem]'
+		: '[--app-sidebar-width:calc(var(--sidebar-width-icon)_+_1px)]'}
+>
 	<AppSidebar email={data.user?.email ?? ''} />
 
 	<Sidebar.Inset>
-		<!-- From 768px: the sidebar toggle and where you are. -->
-		<header class="hidden h-12 shrink-0 items-center gap-2 border-b px-4 md:flex">
-			<Sidebar.Trigger class="-ml-1" />
-			<Separator orientation="vertical" class="mr-2 data-vertical:h-4 data-vertical:self-auto" />
+		<!-- From 768px: where you are, and beside Fish and Spawns, the toggle for their list. -->
+		<header class="sticky top-0 z-10 hidden h-12 shrink-0 items-center gap-2 border-b bg-background px-4 md:flex">
+			{#if section?.panel}
+				<Sidebar.Trigger class="-ml-1 hidden lg:inline-flex" />
+				<Separator orientation="vertical" class="mr-2 hidden data-vertical:h-4 data-vertical:self-auto lg:block" />
+			{/if}
 			{#if section}
 				<Breadcrumb.Root>
 					<Breadcrumb.List>

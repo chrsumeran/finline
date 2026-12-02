@@ -4,6 +4,12 @@ import { formatDay } from './format.js';
 
 export type Spawn = Tables<'spawns'>;
 
+/** A spawn in a list: its pair, stage and the dates its key date comes from. */
+export type SpawnListItem = Pick<Spawn, 'id' | 'status' | 'spawned_on' | 'hatched_on' | 'free_swimming_on'> & {
+	sire: { name: string } | null;
+	dam: { name: string } | null;
+};
+
 type DateColumn = 'spawned_on' | 'hatched_on' | 'free_swimming_on';
 
 /** The stages a spawn moves through in order, the button that moves it on, and the date each stage records. */

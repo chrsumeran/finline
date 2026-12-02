@@ -1,6 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { AuthUser } from '#lib/auth.js';
 import type { Database } from '#lib/database.types.js';
+import type { FishListItem } from '#lib/fish.js';
+import type { SpawnListItem } from '#lib/spawns.js';
 import type { Theme } from '#lib/theme.js';
 
 // See https://svelte.dev/docs/kit/types#app.d.ts
@@ -20,6 +22,10 @@ declare global {
 		interface PageData {
 			/** Pages below a section (a fish, a spawn) name themselves for the desktop breadcrumb. */
 			crumbs?: { label: string; href?: string }[];
+			/** Every fish, loaded once for all pages under /fish: the Fish page and the sidebar's list. */
+			fishList?: FishListItem[];
+			/** Every spawn, loaded once for all pages under /spawns: the Spawns page and the sidebar's list. */
+			spawnList?: SpawnListItem[];
 		}
 		interface PageState {
 			/** Set when arriving from an upload, so the photo page suggests tags straight away. */

@@ -1,9 +1,11 @@
 import { error } from '@sveltejs/kit';
-import { byName } from '#lib/fish.js';
+import { byName, type FishListItem } from '#lib/fish.js';
 import { signPhotos } from '#lib/server/photos.js';
-import type { PageServerLoad } from './$types';
+import type { LayoutServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ locals: { supabase } }) => {
+// Every fish with its latest photo, for the Fish page and the list beside every page under /fish.
+// It doesn't depend on the URL, so going from one fish to the next doesn't load it again.
+export const load: LayoutServerLoad = async ({ locals: { supabase } }) => {
 	const { data, error: loadError } = await supabase
 		.from('fish')
 		.select('id, name, sex, status, tail_type, color, pattern, double_tail, carries, photos(storage_path, taken_at)')
@@ -15,9 +17,9 @@ export const load: PageServerLoad = async ({ locals: { supabase } }) => {
 		supabase,
 		data.flatMap((fish) => fish.photos.map((photo) => photo.storage_path))
 	);
-	const fish = data
+	const fishList: FishListItem[] = data
 		.map(({ photos, ...rest }) => ({ ...rest, photoUrl: photos[0] ? urls.get(photos[0].storage_path) : undefined }))
 		.sort((a, b) => byName.compare(a.name, b.name));
 
-	return { fish };
+	return { fishList };
 };

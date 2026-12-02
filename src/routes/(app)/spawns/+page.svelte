@@ -13,22 +13,22 @@
 
 	const sections = $derived(
 		[
-			{ title: 'In progress', spawns: data.spawns.filter((spawn) => isInProgress(spawn.status)) },
-			{ title: 'Planned', spawns: data.spawns.filter((spawn) => spawn.status === 'planned') },
-			{ title: 'Finished', spawns: data.spawns.filter((spawn) => spawn.status === 'done' || spawn.status === 'failed') }
+			{ title: 'In progress', spawns: data.spawnList.filter((spawn) => isInProgress(spawn.status)) },
+			{ title: 'Planned', spawns: data.spawnList.filter((spawn) => spawn.status === 'planned') },
+			{ title: 'Finished', spawns: data.spawnList.filter((spawn) => spawn.status === 'done' || spawn.status === 'failed') }
 		].filter((section) => section.spawns.length > 0)
 	);
 </script>
 
 <PageHeader title="Spawns">
 	{#snippet action()}
-		{#if data.spawns.length > 0}
+		{#if data.spawnList.length > 0}
 			<Button href="/spawns/new"><PlusIcon aria-hidden="true" /> Plan a pairing</Button>
 		{/if}
 	{/snippet}
 </PageHeader>
 
-{#if data.spawns.length === 0}
+{#if data.spawnList.length === 0}
 	<Empty.Root class="border">
 		<Empty.Header>
 			<Empty.Media variant="icon"><EggIcon aria-hidden="true" /></Empty.Media>
