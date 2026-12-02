@@ -82,8 +82,9 @@
 			return;
 		}
 
-		// The photo page starts the analysis of a new photo and shows the suggested tags.
-		await goto(`/fish/${data.fish.id}/photos/${row.id}?new`, { replaceState: true });
+		// The photo page starts suggesting tags for a new photo straight away. Page state, unlike
+		// a query parameter, is gone after a reload, so a reload never asks twice.
+		await goto(`/fish/${data.fish.id}/photos/${row.id}`, { replaceState: true, state: { suggestTags: true } });
 	}
 </script>
 

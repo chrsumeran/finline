@@ -21,7 +21,10 @@ declare global {
 			/** Pages below a section (a fish, a spawn) name themselves for the desktop breadcrumb. */
 			crumbs?: { label: string; href?: string }[];
 		}
-		// interface PageState {}
+		interface PageState {
+			/** Set when arriving from an upload, so the photo page suggests tags straight away. */
+			suggestTags?: boolean;
+		}
 		// interface Platform {}
 	}
 }

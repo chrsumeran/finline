@@ -1,8 +1,11 @@
 import { error, fail, redirect } from '@sveltejs/kit';
+import { readAiTags, reviewChanges } from '#lib/analysis.js';
 import { formatDate } from '#lib/format.js';
 import { isUuid } from '#lib/ids.js';
 import { PHOTO_BUCKET } from '#lib/photos.js';
+import { analysisConfigured } from '#lib/server/analyze.js';
 import { signPhotos } from '#lib/server/photos.js';
+import { DOUBLE_TAIL } from '#lib/traits.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params, locals: { supabase, timeZone } }) => {
@@ -10,7 +13,9 @@ export const load: PageServerLoad = async ({ params, locals: { supabase, timeZon
 
 	const { data: photo, error: loadError } = await supabase
 		.from('photos')
-		.select('id, storage_path, taken_at, reviewed, fish(id, name)')
+		.select(
+			'id, storage_path, taken_at, reviewed, ai_tags, fish(id, name, tail_type, fin_length, color, pattern, double_tail)'
+		)
 		.eq('id', params.photoId)
 		.eq('fish_id', params.id)
 		.maybeSingle();
@@ -18,10 +23,12 @@ export const load: PageServerLoad = async ({ params, locals: { supabase, timeZon
 	if (!photo?.fish) error(404, 'Photo not found');
 
 	const urls = await signPhotos(supabase, [photo.storage_path]);
-	const { fish, storage_path, ...rest } = photo;
+	const { fish, storage_path, ai_tags, ...rest } = photo;
 	return {
 		photo: { ...rest, url: urls.get(storage_path) },
+		tags: readAiTags(ai_tags),
 		fish,
+		analysisAvailable: analysisConfigured(),
 		crumbs: [
 			{ label: fish.name, href: `/fish/${fish.id}` },
 			{ label: formatDate(photo.taken_at, timeZone) }
@@ -30,6 +37,33 @@ export const load: PageServerLoad = async ({ params, locals: { supabase, timeZon
 };
 
 export const actions = {
+	/** Saves the suggestions the breeder accepted or edited to the fish, and marks the photo reviewed. */
+	review: async ({ request, params, locals: { supabase } }) => {
+		const changes = reviewChanges(await request.formData());
+		if (!changes) return fail(400, { reviewError: 'Choose each trait from its list.' });
+
+		const { data: photo } = await supabase
+			.from('photos')
+			.select('id, fish(carries)')
+			.eq('id', params.photoId)
+			.eq('fish_id', params.id)
+			.maybeSingle();
+		if (!photo?.fish) error(404, 'Photo not found');
+
+		if (Object.keys(changes).length > 0) {
+			// A double tail fish always passes the gene on, so it isn't also listed as a carrier.
+			const update = changes.double_tail
+				? { ...changes, carries: photo.fish.carries.filter((gene) => gene !== DOUBLE_TAIL.value) }
+				: changes;
+			const { error: fishError } = await supabase.from('fish').update(update).eq('id', params.id);
+			if (fishError) return fail(500, { reviewError: "The tags weren't saved. Try again." });
+		}
+
+		const { error: photoError } = await supabase.from('photos').update({ reviewed: true }).eq('id', params.photoId);
+		if (photoError) return fail(500, { reviewError: "The tags weren't saved. Try again." });
+		redirect(303, `/fish/${params.id}`);
+	},
+
 	delete: async ({ params, locals: { supabase } }) => {
 		const { data: photo } = await supabase
 			.from('photos')
