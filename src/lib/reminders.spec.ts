@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dueLabel, groupReminders, stageReminders, stageReminderTitles } from './reminders.js';
+import { reminderTiming, shortReminderTitle, stageReminders, stageReminderTitles } from './reminders.js';
 
 describe('stage reminders', () => {
 	it('creates the default reminders for a stage, due at 9:00 local time', () => {
@@ -22,22 +22,34 @@ describe('stage reminders', () => {
 describe('Home reminders', () => {
 	const today = '2026-12-02';
 
-	it('groups by the calendar day in the time zone', () => {
-		const reminders = [
-			{ id: 'overdue', due_at: '2026-11-30T09:00:00Z' },
-			{ id: 'late today', due_at: '2026-12-02T23:30:00Z' },
-			{ id: 'tomorrow', due_at: '2026-12-03T09:00:00Z' }
-		];
-		const utc = groupReminders(reminders, today, 'UTC');
-		expect(utc.due.map((r) => r.id)).toEqual(['overdue', 'late today']);
-		expect(utc.upcoming.map((r) => r.id)).toEqual(['tomorrow']);
+	it('says when a reminder is due, by the calendar day in the time zone', () => {
+		expect(reminderTiming('2026-12-02T09:00:00Z', today, 'UTC')).toEqual({ due: true, overdue: false, when: '9:00 AM' });
+		expect(reminderTiming('2026-12-01T09:00:00Z', today, 'UTC')).toEqual({
+			due: true,
+			overdue: true,
+			when: 'Yesterday, 9:00 AM'
+		});
+		expect(reminderTiming('2026-11-30T09:00:00Z', today, 'UTC').when).toBe('Mon, Nov 30, 9:00 AM');
+		expect(reminderTiming('2026-12-03T09:00:00Z', today, 'UTC')).toEqual({
+			due: false,
+			overdue: false,
+			when: 'Tomorrow',
+			detail: '9:00 AM'
+		});
+		expect(reminderTiming('2026-12-13T09:00:00Z', today, 'UTC')).toEqual({
+			due: false,
+			overdue: false,
+			when: 'Sun, Dec 13',
+			detail: 'in 11 days'
+		});
 		// 23:30 UTC is already tomorrow in Copenhagen.
-		expect(groupReminders(reminders, today, 'Europe/Copenhagen').due.map((r) => r.id)).toEqual(['overdue']);
+		expect(reminderTiming('2026-12-02T23:30:00Z', today, 'UTC').due).toBe(true);
+		expect(reminderTiming('2026-12-02T23:30:00Z', today, 'Europe/Copenhagen').due).toBe(false);
 	});
 
-	it('says when a reminder is due', () => {
-		expect(dueLabel('2026-12-02T09:00:00Z', today, 'UTC')).toBe('Due today');
-		expect(dueLabel('2026-12-01T09:00:00Z', today, 'UTC')).toBe('Due yesterday');
-		expect(dueLabel('2026-12-04T09:00:00Z', today, 'UTC')).toBe('Due Fri, Dec 4');
+	it('shortens the default titles for narrow columns', () => {
+		expect(shortReminderTitle('Fry should be free-swimming — remove the male')).toBe('Remove the male');
+		expect(shortReminderTitle('Check fry for jarring males')).toBe('Check for jarring males');
+		expect(shortReminderTitle('Something else')).toBe('Something else');
 	});
 });

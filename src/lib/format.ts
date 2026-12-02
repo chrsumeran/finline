@@ -22,6 +22,13 @@ export function formatDay(day: string): string {
 	);
 }
 
+/** "Nov 19" for a calendar day such as `2026-11-19`. */
+export function monthDay(day: string): string {
+	return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(
+		new Date(`${day}T00:00:00Z`)
+	);
+}
+
 /** The calendar day of a moment in a time zone, as `2026-12-02`. */
 export function dayKey(value: string | Date, timeZone: string): string {
 	// en-CA formats dates as YYYY-MM-DD.

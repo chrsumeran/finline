@@ -1,4 +1,4 @@
-import { addDays, atLocalHour, dayKey, relativeDay } from './format.js';
+import { addDays, atLocalHour, dayKey, daysBetween, formatTime, relativeDay } from './format.js';
 import { REMINDER_HOUR, SPAWN_REMINDERS } from './spawnDefaults.js';
 
 /** The titles of the reminders a stage creates, to find them again on undo or when moving on. */
@@ -20,20 +20,28 @@ export function stageReminders(
 	}));
 }
 
-/** Splits open reminders into the ones due by the end of today and the ones still to come. */
-export function groupReminders<T extends { due_at: string }>(
-	reminders: T[],
-	today: string,
-	timeZone: string
-): { due: T[]; upcoming: T[] } {
-	const due: T[] = [];
-	const upcoming: T[] = [];
-	for (const reminder of reminders) (dayKey(reminder.due_at, timeZone) <= today ? due : upcoming).push(reminder);
-	return { due, upcoming };
+/** When an open reminder is due, as Home shows it. */
+export type ReminderTiming = {
+	/** Due by the end of today, so it's listed under Today rather than Coming up. */
+	due: boolean;
+	/** Due on an earlier day. */
+	overdue: boolean;
+	/** "9:00 AM" today, "Yesterday, 9:00 AM" when overdue, "Tomorrow" or "Sun, Dec 13" later. */
+	when: string;
+	/** Under a later reminder's day: "in 11 days", or the time when it's tomorrow. */
+	detail?: string;
+};
+
+export function reminderTiming(dueAt: string, today: string, timeZone: string): ReminderTiming {
+	const day = dayKey(dueAt, timeZone);
+	const time = formatTime(dueAt, timeZone);
+	if (day === today) return { due: true, overdue: false, when: time };
+	if (day < today) return { due: true, overdue: true, when: `${relativeDay(day, today)}, ${time}` };
+	const days = daysBetween(today, day);
+	return { due: false, overdue: false, when: relativeDay(day, today), detail: days === 1 ? time : `in ${days} days` };
 }
 
-/** "Due today", "Due yesterday", "Due Fri, Dec 4". */
-export function dueLabel(dueAt: string, today: string, timeZone: string): string {
-	const day = relativeDay(dayKey(dueAt, timeZone), today);
-	return `Due ${['Today', 'Yesterday', 'Tomorrow'].includes(day) ? day.toLowerCase() : day}`;
+/** A reminder's title where there's little room: "Remove the male". */
+export function shortReminderTitle(title: string): string {
+	return SPAWN_REMINDERS.find((reminder) => reminder.title === title)?.short ?? title;
 }
