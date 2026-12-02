@@ -2,18 +2,16 @@
 	import { type VariantProps, tv } from "tailwind-variants";
 
 	export const toggleVariants = tv({
-		// "On" is the canvas's pressed look: primary-soft fill, primary text in Black. Outline is its
-		// choice chip, a field-framed pebble that gains a 2px primary ring when on.
-		base: "group/toggle inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md text-sm/5 font-extrabold whitespace-nowrap text-muted-foreground transition-[background-color,color,box-shadow] duration-200 ease-water hover:text-foreground disabled:pointer-events-none disabled:opacity-60 aria-invalid:inset-ring-2 aria-invalid:inset-ring-destructive data-[state=on]:bg-primary-soft data-[state=on]:font-black data-[state=on]:text-primary [&_svg]:pointer-events-none [&_svg]:shrink-0",
+		base: "hover:text-foreground aria-pressed:bg-muted focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive gap-1 rounded-md text-sm font-medium transition-[color,box-shadow] [&_svg:not([class*='size-'])]:size-4 group/toggle inline-flex items-center justify-center whitespace-nowrap outline-none hover:bg-muted focus-visible:ring-[3px] disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
 		variants: {
 			variant: {
 				default: "bg-transparent",
-				outline: "bg-card text-foreground inset-ring-[1.5px] inset-ring-input data-[state=on]:inset-ring-2 data-[state=on]:inset-ring-primary",
+				outline: "border-input hover:bg-muted border bg-transparent shadow-xs",
 			},
 			size: {
-				default: "h-11 min-w-11 px-3",
-				sm: "h-9 min-w-9 px-2.5",
-				lg: "h-13.5 min-w-13.5 px-4 text-[15px]/5",
+				default: "h-9 min-w-9 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
+				sm: "h-8 min-w-8 px-2.5 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5",
+				lg: "h-10 min-w-10 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
 			},
 		},
 		defaultVariants: {

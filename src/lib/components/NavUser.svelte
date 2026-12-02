@@ -1,0 +1,59 @@
+<script lang="ts">
+	import CaretUpDownIcon from 'phosphor-svelte/lib/CaretUpDownIcon';
+	import SignOutIcon from 'phosphor-svelte/lib/SignOutIcon';
+	import * as Avatar from './ui/avatar/index.js';
+	import * as DropdownMenu from './ui/dropdown-menu/index.js';
+	import * as Sidebar from './ui/sidebar/index.js';
+
+	let { email }: { email: string } = $props();
+
+	const initial = $derived(email.trim().charAt(0).toUpperCase() || '?');
+	const sidebar = Sidebar.useSidebar();
+
+	// "Sign out" in the menu posts the same form as the button in Settings.
+	let signOutForm = $state<HTMLFormElement>();
+</script>
+
+<form method="POST" action="/settings?/signout" bind:this={signOutForm} hidden></form>
+
+<Sidebar.Menu>
+	<Sidebar.MenuItem>
+		<DropdownMenu.Root>
+			<DropdownMenu.Trigger>
+				{#snippet child({ props })}
+					<Sidebar.MenuButton
+						size="lg"
+						class="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+						{...props}
+					>
+						{@render account()}
+						<CaretUpDownIcon class="ml-auto" aria-hidden="true" />
+					</Sidebar.MenuButton>
+				{/snippet}
+			</DropdownMenu.Trigger>
+			<DropdownMenu.Content
+				class="w-(--bits-dropdown-menu-anchor-width) min-w-56"
+				side={sidebar.isMobile ? 'bottom' : 'right'}
+				align="end"
+			>
+				<DropdownMenu.Label class="p-0 font-normal">
+					<div class="flex items-center gap-2 px-1 py-1.5 text-left text-sm text-foreground">
+						{@render account()}
+					</div>
+				</DropdownMenu.Label>
+				<DropdownMenu.Separator />
+				<DropdownMenu.Item onSelect={() => signOutForm?.requestSubmit()}>
+					<SignOutIcon aria-hidden="true" />
+					Sign out
+				</DropdownMenu.Item>
+			</DropdownMenu.Content>
+		</DropdownMenu.Root>
+	</Sidebar.MenuItem>
+</Sidebar.Menu>
+
+{#snippet account()}
+	<Avatar.Root class="rounded-lg after:rounded-lg" aria-hidden="true">
+		<Avatar.Fallback class="rounded-lg font-medium text-foreground">{initial}</Avatar.Fallback>
+	</Avatar.Root>
+	<span class="flex-1 truncate text-left text-sm font-medium">{email}</span>
+{/snippet}

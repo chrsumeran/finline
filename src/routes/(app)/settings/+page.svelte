@@ -1,11 +1,12 @@
 <script lang="ts">
 	import { applyAction, enhance, type SubmitFunction } from '$app/forms';
 	import { refreshAll } from '$app/navigation';
-	import Icon from '#lib/components/Icon.svelte';
+	import CheckCircleIcon from 'phosphor-svelte/lib/CheckCircleIcon';
+	import SignOutIcon from 'phosphor-svelte/lib/SignOutIcon';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import * as Avatar from '#lib/components/ui/avatar/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Item from '#lib/components/ui/item/index.js';
+	import * as Card from '#lib/components/ui/card/index.js';
 	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
 	import { applyTheme, isTheme, type Theme } from '#lib/theme.js';
 	import type { PageProps } from './$types';
@@ -13,7 +14,7 @@
 	let { data }: PageProps = $props();
 
 	const email = $derived(data.user?.email ?? '');
-	const initial = $derived(email.trim().charAt(0).toUpperCase() || '·');
+	const initial = $derived(email.trim().charAt(0).toUpperCase() || '?');
 
 	// A new theme shows at once; the server then keeps it in a cookie for later visits.
 	let pendingTheme = $state<Theme>();
@@ -38,35 +39,30 @@
 		};
 	};
 
-	// The desktop previews paint each theme in its own colors, whichever theme is showing.
-	const themes = [
-		{
-			value: 'system',
-			phone: 'Match phone',
-			desktop: 'Match device',
-			preview: 'bg-[linear-gradient(135deg,#f4f1e9_0_50%,#0a1a20_50%_100%)]',
-			shapes: [
-				'top-3 left-2.5 h-3 w-[44%] bg-[#1b7278]',
-				'top-8 left-2.5 h-9 w-[40%] bg-[#fffdf8]',
-				'top-3 right-2.5 h-3 w-[22%] bg-[#5dc6bf]',
-				'right-2.5 bottom-3 h-9 w-[34%] bg-[#17323b]'
-			]
+	// Each preview paints its theme in that theme's own colors, whichever theme is showing.
+	const palettes = {
+		light: {
+			window: 'border-[#e4e4e7] bg-[#ffffff]',
+			sidebar: 'border-[#e4e4e7] bg-[#fafafa]',
+			accent: 'bg-[#00786f]',
+			line: 'bg-[#e4e4e7]',
+			text: 'bg-[#3f3f46]'
 		},
-		{
-			value: 'light',
-			phone: 'Day',
-			desktop: 'Day',
-			preview: 'bg-[#f4f1e9]',
-			shapes: ['top-3 left-2.5 h-3 w-1/2 bg-[#1b7278]', 'inset-x-2.5 top-8 h-10 bg-[#fffdf8]']
-		},
-		{
-			value: 'dark',
-			phone: 'Night tank',
-			desktop: 'Night tank',
-			preview: 'bg-[#0a1a20]',
-			shapes: ['top-3 left-2.5 h-3 w-1/2 bg-[#5dc6bf]', 'inset-x-2.5 top-8 h-10 bg-[#17323b]']
+		dark: {
+			window: 'border-[#27272a] bg-[#09090b]',
+			sidebar: 'border-[#27272a] bg-[#18181b]',
+			accent: 'bg-[#00bba7]',
+			line: 'bg-[#27272a]',
+			text: 'bg-[#d4d4d8]'
 		}
-	] satisfies { value: Theme; phone: string; desktop: string; preview: string; shapes: string[] }[];
+	};
+	type Palette = (typeof palettes)['light'];
+
+	const themes: { value: Theme; label: string }[] = [
+		{ value: 'system', label: 'System' },
+		{ value: 'light', label: 'Light' },
+		{ value: 'dark', label: 'Dark' }
+	];
 
 	// The theme options are submit buttons, so they work before JavaScript loads. bits-ui's toggle
 	// group takes Enter and Space for itself and cancels them, which would stop the button from
@@ -77,130 +73,103 @@
 			(onkeydown as (event: KeyboardEvent) => void)(event);
 		};
 	}
-
-	// Phones stack the groups; desktop gives each section a label column and a ruled top edge.
-	const section = 'lg:flex lg:max-w-[57.5rem] lg:flex-wrap lg:gap-x-8 lg:gap-y-4 lg:border-t lg:border-border lg:py-7';
-	const label = 'lg:flex lg:flex-[1_1_13.75rem] lg:flex-col lg:gap-1';
-	const content = 'min-w-0 lg:flex-[2_1_27.5rem]';
 </script>
 
 <PageHeader title="Settings" />
 
-<div class="flex flex-col gap-4 lg:gap-0">
-	<section aria-labelledby="account-heading" class={section}>
-		<div class={label}>
-			<h2 id="account-heading" class="sr-only lg:not-sr-only lg:text-h2">Account</h2>
-			<p class="hidden text-sm font-semibold text-muted-foreground lg:block">You sign in with a link sent to your email.</p>
-		</div>
-		<div class={content}>
-			<Item.Root variant="card" class="min-h-16 px-3.5 lg:min-h-[68px] lg:gap-3.5 lg:px-[18px]">
-				<Avatar.Root aria-hidden="true" class="lg:size-[46px]">
-					<Avatar.Fallback class="lg:text-[19px]">{initial}</Avatar.Fallback>
+<div class="flex max-w-2xl flex-col gap-6">
+	<Card.Root>
+		<Card.Header>
+			<Card.Title><h2>Account</h2></Card.Title>
+			<Card.Description>You sign in with a link or a code sent to your email.</Card.Description>
+		</Card.Header>
+		<Card.Content>
+			<div class="flex items-center gap-3">
+				<Avatar.Root size="lg" aria-hidden="true">
+					<Avatar.Fallback class="font-medium text-foreground">{initial}</Avatar.Fallback>
 				</Avatar.Root>
-				<Item.Content>
-					<Item.Title class="text-base font-black">Your fish room</Item.Title>
-					<Item.Description class="truncate text-nowrap lg:text-sm/[19px]">{email}</Item.Description>
-				</Item.Content>
-			</Item.Root>
-		</div>
-	</section>
-
-	<section aria-labelledby="appearance-heading" class={section}>
-		<div class={['mb-3 lg:mb-0', label]}>
-			<h2
-				id="appearance-heading"
-				class="ml-1 text-caption text-muted-foreground uppercase lg:ml-0 lg:text-h2 lg:tracking-normal lg:text-foreground lg:normal-case"
-			>
-				Appearance
-			</h2>
-			<p class="hidden text-sm font-semibold text-muted-foreground lg:block">
-				Night tank is the dark theme, easy on the eyes beside a lit tank.
-			</p>
-		</div>
-		<form method="POST" action="?/theme" use:enhance={chooseTheme} class={content}>
-			<!-- Phones get a segmented control, desktop a card with a preview of each theme. The
-			     selection follows the saved theme only; a tap changes it by submitting the form. -->
-			<ToggleGroup.Root
-				type="single"
-				bind:value={() => theme, () => {}}
-				spacing={1}
-				aria-labelledby="appearance-heading"
-				class="w-full rounded-lg bg-card p-1 shadow-card lg:hidden"
-			>
-				{#each themes as option (option.value)}
-					<ToggleGroup.Item value={option.value} class="flex-1">
-						{#snippet child({ props })}
-							<button
-								{...props}
-								type="submit"
-								name="theme"
-								value={option.value}
-								onkeydown={submitOnEnterOrSpace(props.onkeydown)}
-							>
-								{option.phone}
-							</button>
-						{/snippet}
-					</ToggleGroup.Item>
-				{/each}
-			</ToggleGroup.Root>
-			<ToggleGroup.Root
-				type="single"
-				bind:value={() => theme, () => {}}
-				spacing={3}
-				aria-labelledby="appearance-heading"
-				class="hidden w-full grid-cols-3 items-stretch lg:grid"
-			>
-				{#each themes as option (option.value)}
-					<ToggleGroup.Item
-						value={option.value}
-						class="h-auto flex-col items-stretch justify-start gap-2.5 rounded-xl bg-card px-2.5 pt-2.5 pb-3 text-left text-[15px] whitespace-normal text-foreground shadow-card data-[state=on]:bg-card data-[state=on]:inset-ring-2 data-[state=on]:inset-ring-primary"
-					>
-						{#snippet child({ props })}
-							<button
-								{...props}
-								type="submit"
-								name="theme"
-								value={option.value}
-								onkeydown={submitOnEnterOrSpace(props.onkeydown)}
-							>
-								<span
-									aria-hidden="true"
-									class={['relative h-21 overflow-hidden rounded-tile inset-ring inset-ring-black/8', option.preview]}
-								>
-									{#each option.shapes as shape (shape)}
-										<span class={['absolute rounded-[6px]', shape]}></span>
-									{/each}
-								</span>
-								{option.desktop}
-							</button>
-						{/snippet}
-					</ToggleGroup.Item>
-				{/each}
-			</ToggleGroup.Root>
-		</form>
-	</section>
-
-	<section aria-label="Sign out" class={['mt-1.5 lg:mt-0', section]}>
-		<div class={['hidden', label]}></div>
-		<div
-			class={[
-				'flex flex-col gap-2.5 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-4 lg:gap-y-3',
-				content
-			]}
-		>
-			<form method="POST" action="?/signout">
-				<Button
-					type="submit"
-					variant="destructive"
-					class="w-full lg:min-h-[50px] lg:w-auto lg:pr-5.5 lg:pl-4.5 lg:text-base"
-				>
-					<Icon name="signOut" size={20} />
+				<p class="min-w-0 truncate font-medium">{email}</p>
+			</div>
+		</Card.Content>
+		<Card.Footer class="flex-col items-stretch gap-3 border-t sm:flex-row sm:items-center sm:justify-between">
+			<p class="text-muted-foreground">Your fish stay saved. Sign back in with your email any time.</p>
+			<form method="POST" action="?/signout" class="shrink-0">
+				<Button type="submit" variant="outline" class="w-full sm:w-auto">
+					<SignOutIcon aria-hidden="true" />
 					Sign out
 				</Button>
 			</form>
-			<p class="text-center text-[13px] font-semibold text-balance text-muted-foreground lg:flex-[1_1_13.75rem] lg:text-left lg:text-sm lg:text-pretty">
-				Your fish stay saved. Sign back in with your email any time.
-			</p>
-		</div>
-	</section>
+		</Card.Footer>
+	</Card.Root>
+
+	<Card.Root>
+		<Card.Header>
+			<Card.Title><h2 id="appearance-heading">Appearance</h2></Card.Title>
+			<Card.Description>Pick a theme for this device, or follow its light or dark setting.</Card.Description>
+		</Card.Header>
+		<Card.Content>
+			<form method="POST" action="?/theme" use:enhance={chooseTheme}>
+				<!-- The selection follows the saved theme only; a click changes it by submitting the form. -->
+				<ToggleGroup.Root
+					type="single"
+					bind:value={() => theme, () => {}}
+					spacing={3}
+					aria-labelledby="appearance-heading"
+					class="grid w-full grid-cols-3"
+				>
+					{#each themes as option (option.value)}
+						{@const selected = theme === option.value}
+						<ToggleGroup.Item
+							value={option.value}
+							class="h-auto flex-col items-stretch gap-2 rounded-lg border bg-transparent p-2 text-left hover:bg-muted/50 data-[state=on]:border-primary data-[state=on]:bg-transparent data-[state=on]:ring-1 data-[state=on]:ring-primary"
+						>
+							{#snippet child({ props })}
+								<button
+									{...props}
+									type="submit"
+									name="theme"
+									value={option.value}
+									onkeydown={submitOnEnterOrSpace(props.onkeydown)}
+								>
+									<span aria-hidden="true" class="relative block h-16 overflow-hidden rounded-md">
+										{#if option.value === 'dark'}
+											{@render preview(palettes.dark)}
+										{:else}
+											{@render preview(palettes.light)}
+										{/if}
+										{#if option.value === 'system'}
+											<span class="absolute inset-0 [clip-path:polygon(60%_0,100%_0,100%_100%,40%_100%)]">
+												{@render preview(palettes.dark)}
+											</span>
+										{/if}
+									</span>
+									<span class="flex items-center justify-between gap-1 px-0.5">
+										{option.label}
+										{#if selected}
+											<CheckCircleIcon weight="fill" class="size-4 text-primary" aria-hidden="true" />
+										{/if}
+									</span>
+								</button>
+							{/snippet}
+						</ToggleGroup.Item>
+					{/each}
+				</ToggleGroup.Root>
+			</form>
+		</Card.Content>
+	</Card.Root>
 </div>
+
+<!-- A tiny window: a sidebar with the active item, a title and a card. -->
+{#snippet preview(colors: Palette)}
+	<span class={['absolute inset-0 flex rounded-md border', colors.window]}>
+		<span class={['flex w-1/4 flex-col gap-1 border-r p-1.5', colors.sidebar]}>
+			<span class={['h-1.5 rounded-full', colors.accent]}></span>
+			<span class={['h-1.5 rounded-full', colors.line]}></span>
+			<span class={['h-1.5 rounded-full', colors.line]}></span>
+		</span>
+		<span class="flex flex-1 flex-col gap-1.5 p-2">
+			<span class={['h-1.5 w-1/2 rounded-full', colors.text]}></span>
+			<span class={['flex-1 rounded-sm border', colors.window]}></span>
+		</span>
+	</span>
+{/snippet}

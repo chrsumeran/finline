@@ -1,7 +1,6 @@
 /**
- * Appearance: follow the device's light or dark mode, or keep the Day or Night tank on this
- * device. The choice lives in a cookie, so the server can render the right theme before the
- * first paint.
+ * Appearance: follow the device's light or dark mode, or keep light or dark on this device.
+ * The choice lives in a cookie, so the server can render the right theme before the first paint.
  */
 export const THEMES = ['system', 'light', 'dark'] as const;
 export type Theme = (typeof THEMES)[number];
@@ -10,7 +9,7 @@ export type Theme = (typeof THEMES)[number];
 export const THEME_COOKIE = 'theme';
 
 /** Each theme's page background, for the browser's `theme-color`. */
-export const THEME_COLORS = { light: '#f4f1e9', dark: '#0a1a20' } as const;
+export const THEME_COLORS = { light: '#ffffff', dark: '#09090b' } as const;
 
 export function isTheme(value: unknown): value is Theme {
 	return typeof value === 'string' && (THEMES as readonly string[]).includes(value);

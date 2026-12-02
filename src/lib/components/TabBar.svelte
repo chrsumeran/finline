@@ -1,15 +1,15 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import Icon from './Icon.svelte';
 	import { isActive, sections } from '#lib/nav.js';
 </script>
 
-<!-- Phones and tablets: a floating tab bar above the home indicator. -->
+<!-- Phones: a tab bar along the bottom edge, above the home indicator. From 768px the sidebar
+     takes over. shadcn-svelte has no tab bar, so this one is built from the theme's tokens. -->
 <nav
 	aria-label="Main"
-	class="fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] lg:hidden"
+	class="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm md:hidden"
 >
-	<ul class="mx-auto grid max-w-xl grid-cols-5 rounded-[1.625rem] bg-popover px-1.5 pt-1.5 pb-2 shadow-float">
+	<ul class="mx-auto grid max-w-lg grid-cols-5 px-[max(0.25rem,env(safe-area-inset-left))]">
 		{#each sections as section (section.href)}
 			{@const active = isActive(section.href, page.url.pathname)}
 			<li>
@@ -17,18 +17,11 @@
 					href={section.href}
 					aria-current={active ? 'page' : undefined}
 					class={[
-						'flex min-h-14 flex-col items-center justify-center gap-[3px] rounded-xl text-xs transition-colors duration-200 ease-water',
-						active ? 'font-black text-primary' : 'font-bold text-muted-foreground hover:text-foreground'
+						'flex h-14 flex-col items-center justify-center gap-1 rounded-md text-[11px] font-medium transition-colors focus-visible:outline-offset-[-2px]',
+						active ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
 					]}
 				>
-					<span
-						class={[
-							'grid h-[30px] w-[52px] place-items-center rounded-full transition-colors duration-200 ease-water',
-							active && 'bg-primary-soft'
-						]}
-					>
-						<Icon name={section.icon} size={22} />
-					</span>
+					<section.icon weight={active ? 'fill' : 'regular'} class="size-6" aria-hidden="true" />
 					{section.label}
 				</a>
 			</li>

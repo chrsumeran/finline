@@ -1,15 +1,31 @@
-import type { IconName } from '#lib/components/Icon.svelte';
+import ClipboardTextIcon from 'phosphor-svelte/lib/ClipboardTextIcon';
+import EggIcon from 'phosphor-svelte/lib/EggIcon';
+import FishIcon from 'phosphor-svelte/lib/FishSimpleIcon';
+import GearSixIcon from 'phosphor-svelte/lib/GearSixIcon';
+import HouseIcon from 'phosphor-svelte/lib/HouseIcon';
 
-/** The main sections: the bottom tab bar on phones, the sidebar on desktop. */
-export const sections = [
-	{ href: '/', label: 'Home', icon: 'home' },
-	{ href: '/fish', label: 'Fish', icon: 'fish' },
-	{ href: '/spawns', label: 'Spawns', icon: 'spawns' },
-	{ href: '/logs', label: 'Logs', icon: 'logs' },
-	{ href: '/settings', label: 'Settings', icon: 'settings' }
-] as const satisfies readonly { href: string; label: string; icon: IconName }[];
+export type Section = { href: string; label: string; icon: typeof HouseIcon };
+
+/** The four main sections, in the sidebar's main group. */
+export const mainSections: Section[] = [
+	{ href: '/', label: 'Home', icon: HouseIcon },
+	{ href: '/fish', label: 'Fish', icon: FishIcon },
+	{ href: '/spawns', label: 'Spawns', icon: EggIcon },
+	{ href: '/logs', label: 'Logs', icon: ClipboardTextIcon }
+];
+
+/** Sits at the bottom of the sidebar, and last in the tab bar. */
+export const settingsSection: Section = { href: '/settings', label: 'Settings', icon: GearSixIcon };
+
+/** Every section: the tab bar on phones. */
+export const sections: Section[] = [...mainSections, settingsSection];
 
 /** A section stays active on its sub-pages, e.g. Fish on `/fish/123`. */
 export function isActive(href: string, pathname: string): boolean {
 	return href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/** The section a page belongs to, for the breadcrumb above it. */
+export function currentSection(pathname: string): Section | undefined {
+	return sections.find((section) => isActive(section.href, pathname));
 }

@@ -3,20 +3,15 @@
 @import 'shadcn-svelte/tailwind.css';
 
 /*
- * "Planted tank" design system: sand neutrals, water teal and one warm betta coral.
- * The raw tokens below switch between the Day tank (light) and the Night tank (dark). They use
- * shadcn-svelte's names, so its components (src/lib/components/ui) fit the design. The design
- * canvas names some of them differently:
- *   --bg → --background    --surface → --card    --raised → --popover    --ink → --foreground
- *   --muted → --muted-foreground    --line → --border    --field → --input
- *   --on-primary → --primary-foreground    --accent → --coral    --danger → --destructive
- * Tailwind reads them through `@theme inline`, so components use `bg-card`,
- * `text-muted-foreground`, `border-border`, … and never need `dark:` variants.
+ * shadcn-svelte's theme: zinc neutrals with one teal accent, in the system font.
+ * Components use the role names (`bg-background`, `bg-card`, `text-muted-foreground`,
+ * `bg-primary`, `border-border`, `bg-sidebar`, …), which switch between light and dark here,
+ * so they never need `dark:` color overrides of their own.
  */
 
 /*
- * Night follows the device's dark mode unless Settings pinned a theme on this device:
- * <html class="light"> keeps the Day tank, <html class="dark"> the Night tank.
+ * Dark follows the device unless Settings pinned a theme on this device:
+ * <html class="light"> keeps light, <html class="dark"> keeps dark.
  */
 @custom-variant dark {
 	&:where(.dark, .dark *) {
@@ -31,81 +26,76 @@
 
 :root {
 	color-scheme: light;
-	--background: #f4f1e9;
-	--card: #fffdf8;
-	--popover: #ffffff;
-	--foreground: #1d3a3f;
-	--muted-foreground: #4f6567;
-	--border: #e1dacb;
-	/* Text field frames: 3:1 against the surfaces they sit on. */
-	--input: #7e8f8d;
-	--primary: #1b7278;
-	--primary-foreground: #ffffff;
-	--primary-soft: #dceeec;
-	--coral: #b23f31;
-	--coral-foreground: #ffffff;
-	--coral-soft: #fbe3dc;
-	--success: #276b44;
-	--success-soft: #ddefe3;
-	--warning: #8c5204;
-	--warning-soft: #fbebcb;
-	--destructive: #b2352d;
-	--destructive-soft: #f8ddd9;
-	/* Behind fish photos and illustrations. */
-	--photo: #e3ecea;
-	--sand: #eadfc8;
-	--scrim: rgb(29 58 63 / 0.36);
-	--shadow: 0 1px 2px rgb(29 58 63 / 0.06), 0 6px 18px rgb(29 58 63 / 0.07);
-	--shadow-2: 0 2px 4px rgb(29 58 63 / 0.06), 0 14px 32px rgb(29 58 63 / 0.12);
-	--shadow-3: 0 -10px 40px rgb(29 58 63 / 0.16);
-	/* The tank lamp: a soft light falling from the top of each screen (phone, then desktop). */
-	--glow: rgb(255 255 255 / 0.75);
-	--glow-wide: rgb(255 255 255 / 0.75);
+	--radius: 0.5rem;
 
-	/* shadcn-svelte's other roles reuse the palette, so they follow the theme too. */
-	--card-foreground: var(--foreground);
-	--popover-foreground: var(--foreground);
-	--secondary: var(--primary-soft);
-	--secondary-foreground: var(--primary);
-	--accent: var(--primary-soft);
-	--accent-foreground: var(--primary);
-	--muted: var(--photo);
-	--ring: var(--primary);
+	--background: oklch(1 0 0);
+	--foreground: oklch(0.141 0.005 285.823);
+	--card: oklch(1 0 0);
+	--card-foreground: oklch(0.141 0.005 285.823);
+	--popover: oklch(1 0 0);
+	--popover-foreground: oklch(0.141 0.005 285.823);
+	--primary: oklch(0.511 0.096 186.391);
+	--primary-foreground: oklch(0.984 0.014 180.72);
+	--secondary: oklch(0.967 0.001 286.375);
+	--secondary-foreground: oklch(0.21 0.006 285.885);
+	--muted: oklch(0.967 0.001 286.375);
+	/* 5:1 on white and on muted surfaces. */
+	--muted-foreground: oklch(0.52 0.016 286);
+	--accent: oklch(0.967 0.001 286.375);
+	--accent-foreground: oklch(0.21 0.006 285.885);
+	--destructive: oklch(0.577 0.245 27.325);
+	--border: oklch(0.92 0.004 286.32);
+	/* Text field frames: 3:1 against the surfaces they sit on, so fields stay easy to find. */
+	--input: oklch(0.65 0.012 286);
+	--ring: oklch(0.6 0.118 184.704);
 
-	/* Night is not an inversion: deep blue-green water, moonlit text, teal and coral glow a little. */
+	--sidebar: oklch(0.985 0 0);
+	--sidebar-foreground: oklch(0.141 0.005 285.823);
+	--sidebar-primary: oklch(0.511 0.096 186.391);
+	--sidebar-primary-foreground: oklch(0.984 0.014 180.72);
+	--sidebar-accent: oklch(0.94 0.004 286);
+	--sidebar-accent-foreground: oklch(0.21 0.006 285.885);
+	--sidebar-border: oklch(0.92 0.004 286.32);
+	--sidebar-ring: oklch(0.6 0.118 184.704);
+
 	@variant dark {
 		color-scheme: dark;
-		--background: #0a1a20;
-		--card: #11262e;
-		--popover: #17323b;
-		--foreground: #e4efeb;
-		--muted-foreground: #9db6b3;
-		--border: #22414a;
-		--input: #5a7a7c;
-		--primary: #5dc6bf;
-		--primary-foreground: #06292a;
-		--primary-soft: #173e42;
-		--coral: #ff8c75;
-		--coral-foreground: #2a0e08;
-		--coral-soft: #3a2522;
-		--success: #7dcb9e;
-		--success-soft: #173a2a;
-		--warning: #f0b65a;
-		--warning-soft: #3a2e17;
-		--destructive: #ff8279;
-		--destructive-soft: #3d2022;
-		--photo: #0f242b;
-		--sand: #2a3a36;
-		--scrim: rgb(2 10 12 / 0.62);
-		--shadow: 0 0 0 1px rgb(125 210 200 / 0.05), 0 10px 28px rgb(0 0 0 / 0.35);
-		--shadow-2: 0 0 0 1px rgb(125 210 200 / 0.08), 0 16px 36px rgb(0 0 0 / 0.45);
-		--shadow-3: 0 0 0 1px rgb(125 210 200 / 0.08), 0 -14px 44px rgb(0 0 0 / 0.55);
-		--glow: rgb(93 198 191 / 0.16);
-		--glow-wide: rgb(93 198 191 / 0.14);
+		--background: oklch(0.141 0.005 285.823);
+		--foreground: oklch(0.985 0 0);
+		--card: oklch(0.21 0.006 285.885);
+		--card-foreground: oklch(0.985 0 0);
+		--popover: oklch(0.21 0.006 285.885);
+		--popover-foreground: oklch(0.985 0 0);
+		--primary: oklch(0.704 0.14 182.503);
+		--primary-foreground: oklch(0.277 0.046 192.524);
+		--secondary: oklch(0.274 0.006 286.033);
+		--secondary-foreground: oklch(0.985 0 0);
+		--muted: oklch(0.274 0.006 286.033);
+		--muted-foreground: oklch(0.705 0.015 286.067);
+		--accent: oklch(0.274 0.006 286.033);
+		--accent-foreground: oklch(0.985 0 0);
+		--destructive: oklch(0.704 0.191 22.216);
+		--border: oklch(1 0 0 / 10%);
+		--input: oklch(0.52 0.012 286);
+		--ring: oklch(0.704 0.14 182.503);
+
+		--sidebar: oklch(0.21 0.006 285.885);
+		--sidebar-foreground: oklch(0.985 0 0);
+		--sidebar-primary: oklch(0.704 0.14 182.503);
+		--sidebar-primary-foreground: oklch(0.277 0.046 192.524);
+		--sidebar-accent: oklch(0.274 0.006 286.033);
+		--sidebar-accent-foreground: oklch(0.985 0 0);
+		--sidebar-border: oklch(1 0 0 / 10%);
+		--sidebar-ring: oklch(0.704 0.14 182.503);
 	}
 }
 
 @theme inline {
+	--radius-sm: calc(var(--radius) - 4px);
+	--radius-md: calc(var(--radius) - 2px);
+	--radius-lg: var(--radius);
+	--radius-xl: calc(var(--radius) + 4px);
+
 	--color-background: var(--background);
 	--color-foreground: var(--foreground);
 	--color-card: var(--card);
@@ -114,118 +104,40 @@
 	--color-popover-foreground: var(--popover-foreground);
 	--color-primary: var(--primary);
 	--color-primary-foreground: var(--primary-foreground);
-	--color-primary-soft: var(--primary-soft);
 	--color-secondary: var(--secondary);
 	--color-secondary-foreground: var(--secondary-foreground);
 	--color-muted: var(--muted);
 	--color-muted-foreground: var(--muted-foreground);
 	--color-accent: var(--accent);
 	--color-accent-foreground: var(--accent-foreground);
-	--color-coral: var(--coral);
-	--color-coral-foreground: var(--coral-foreground);
-	--color-coral-soft: var(--coral-soft);
-	--color-success: var(--success);
-	--color-success-soft: var(--success-soft);
-	--color-warning: var(--warning);
-	--color-warning-soft: var(--warning-soft);
 	--color-destructive: var(--destructive);
-	--color-destructive-soft: var(--destructive-soft);
 	--color-border: var(--border);
 	--color-input: var(--input);
 	--color-ring: var(--ring);
-	--color-photo: var(--photo);
-	--color-sand: var(--sand);
-	--color-scrim: var(--scrim);
-
-	/* Elevation: card (fish cards), float (tab bar, FAB), sheet (quick-add). shadcn-svelte's
-	   components use Tailwind's md and lg shadows, so those get the tank's tinted ones too. */
-	--shadow-card: var(--shadow);
-	--shadow-float: var(--shadow-2);
-	--shadow-sheet: var(--shadow-3);
-	--shadow-md: var(--shadow);
-	--shadow-lg: var(--shadow-2);
-}
-
-@theme {
-	/* Nunito, one family for everything (loaded in app.html, 500 to 900). */
-	--font-sans: 'Nunito', ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-
-	--text-display: 2.125rem;
-	--text-display--line-height: 2.5rem;
-	--text-display--font-weight: 900;
-	--text-h1: 1.875rem;
-	--text-h1--line-height: 2.25rem;
-	--text-h1--font-weight: 900;
-	--text-h2: 1.25rem;
-	--text-h2--line-height: 1.625rem;
-	--text-h2--font-weight: 900;
-	--text-h3: 1.0625rem;
-	--text-h3--line-height: 1.5rem;
-	--text-h3--font-weight: 700;
-	--text-body: 1rem;
-	--text-body--line-height: 1.5rem;
-	--text-body--font-weight: 600;
-	--text-caption: 0.75rem;
-	--text-caption--line-height: 1rem;
-	--text-caption--font-weight: 900;
-	--text-caption--letter-spacing: 0.08em;
-
-	/* Pebble-round corners: sm chip icons, md inputs, lg buttons, xl reminder rows, 2xl photo
-	   frames, 3xl the top of sheets; tile for icon tiles and nav links, card for cards. */
-	--radius-sm: 0.5rem;
-	--radius-md: 0.75rem;
-	--radius-lg: 1rem;
-	--radius-xl: 1.25rem;
-	--radius-2xl: 1.5rem;
-	--radius-3xl: 2rem;
-	--radius-tile: 0.875rem;
-	--radius-card: 1.375rem;
-
-	/* Movement settles like water: no overshoot, no spring, no scale above 1.02. */
-	--ease-water: cubic-bezier(0.33, 0, 0.15, 1);
-	--ease-drift: cubic-bezier(0.45, 0, 0.55, 1);
-	--animate-drift: drift 6s var(--ease-drift) infinite;
-
-	@keyframes drift {
-		0%,
-		100% {
-			transform: translateY(0) rotate(-2deg);
-		}
-		50% {
-			transform: translateY(-6px) rotate(2deg);
-		}
-	}
+	--color-sidebar: var(--sidebar);
+	--color-sidebar-foreground: var(--sidebar-foreground);
+	--color-sidebar-primary: var(--sidebar-primary);
+	--color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+	--color-sidebar-accent: var(--sidebar-accent);
+	--color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+	--color-sidebar-border: var(--sidebar-border);
+	--color-sidebar-ring: var(--sidebar-ring);
 }
 
 @layer base {
-	/* Bare `border` utilities get the design's line color, as shadcn-svelte's components expect. */
 	* {
-		border-color: var(--border);
-	}
-
-	html {
-		background-color: var(--background);
+		@apply border-border outline-ring/50;
 	}
 
 	body {
-		min-height: 100dvh;
-		color: var(--foreground);
-		font-weight: 600;
-		background-image: radial-gradient(90% 26% at 50% 0%, var(--glow), transparent);
-		background-repeat: no-repeat;
-		background-size: 100% 100vh;
-		-webkit-font-smoothing: antialiased;
-		-moz-osx-font-smoothing: grayscale;
+		@apply bg-background text-foreground antialiased;
 		-webkit-tap-highlight-color: transparent;
-
-		@media (width >= 64rem) {
-			background-image: radial-gradient(70% 30% at 60% 0%, var(--glow-wide), transparent);
-		}
 	}
 
-	/* Keyboard focus: a 3px primary ring, 2px outside the control. */
+	/* Keyboard focus for plain links and anything without a ring of its own. shadcn-svelte's
+	   components draw their own ring and turn this outline off. */
 	:focus-visible {
-		outline: 3px solid var(--ring);
+		outline: 2px solid var(--ring);
 		outline-offset: 2px;
 	}
 }

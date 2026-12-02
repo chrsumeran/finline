@@ -1,9 +1,11 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import EmptyCard from '#lib/components/EmptyCard.svelte';
-	import Icon, { type IconName } from '#lib/components/Icon.svelte';
+	import BellIcon from 'phosphor-svelte/lib/BellIcon';
+	import EggIcon from 'phosphor-svelte/lib/EggIcon';
+	import FishIcon from 'phosphor-svelte/lib/FishSimpleIcon';
 	import PageHeader from '#lib/components/PageHeader.svelte';
-	import * as Item from '#lib/components/ui/item/index.js';
+	import * as Card from '#lib/components/ui/card/index.js';
+	import * as Empty from '#lib/components/ui/empty/index.js';
 	import { describeDay, localTimeZone } from '#lib/today.js';
 	import type { PageProps } from './$types';
 
@@ -20,31 +22,41 @@
 
 <PageHeader title={day.greeting} eyebrow={day.date} documentTitle="Home" />
 
-<div class="flex flex-col gap-[22px] lg:flex-row lg:flex-wrap lg:items-start lg:gap-8">
-	<div class="flex min-w-0 flex-col gap-[22px] lg:flex-[3_1_32.5rem] lg:gap-7">
-		<section aria-labelledby="today-heading" class="flex flex-col gap-2.5">
-			<h2 id="today-heading" class="text-h2">Today</h2>
-			{@render quietRow('reminder', 'Nothing due today', 'Reminders from your spawns will show up here.')}
-		</section>
+<div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+	<Card.Root>
+		<Card.Header>
+			<Card.Title><h2>Today</h2></Card.Title>
+		</Card.Header>
+		<Card.Content>
+			{@render empty(BellIcon, 'Nothing due today', 'Reminders from your spawns will show up here.')}
+		</Card.Content>
+	</Card.Root>
 
-		<section aria-labelledby="spawns-heading" class="flex flex-col gap-2.5">
-			<h2 id="spawns-heading" class="text-h2">Spawns</h2>
-			{@render quietRow('spawns', 'No spawns in progress', 'Spawns you follow will show their current stage here.')}
-		</section>
-	</div>
+	<Card.Root>
+		<Card.Header>
+			<Card.Title><h2>Spawns</h2></Card.Title>
+		</Card.Header>
+		<Card.Content>
+			{@render empty(EggIcon, 'No spawns in progress', 'Spawns you follow will show their current stage here.')}
+		</Card.Content>
+	</Card.Root>
 
-	<section aria-labelledby="fish-heading" class="flex min-w-0 flex-col gap-2.5 lg:flex-[2_1_21.25rem]">
-		<h2 id="fish-heading" class="text-h2">Your fish</h2>
-		<EmptyCard title="No fish yet" body="Your active fish will appear here with their latest photo." />
-	</section>
+	<Card.Root class="md:col-span-2 xl:col-span-1">
+		<Card.Header>
+			<Card.Title><h2>Your fish</h2></Card.Title>
+		</Card.Header>
+		<Card.Content>
+			{@render empty(FishIcon, 'No fish yet', 'Your active fish will appear here with their latest photo.')}
+		</Card.Content>
+	</Card.Root>
 </div>
 
-{#snippet quietRow(icon: IconName, title: string, body: string)}
-	<Item.Root variant="outline">
-		<Item.Media variant="icon"><Icon name={icon} size={22} /></Item.Media>
-		<Item.Content>
-			<Item.Title>{title}</Item.Title>
-			<Item.Description>{body}</Item.Description>
-		</Item.Content>
-	</Item.Root>
+{#snippet empty(Icon: typeof BellIcon, title: string, body: string)}
+	<Empty.Root class="gap-3 px-0 py-2 md:py-6">
+		<Empty.Header>
+			<Empty.Media variant="icon"><Icon aria-hidden="true" /></Empty.Media>
+			<Empty.Title class="text-sm font-medium tracking-normal">{title}</Empty.Title>
+			<Empty.Description>{body}</Empty.Description>
+		</Empty.Header>
+	</Empty.Root>
 {/snippet}

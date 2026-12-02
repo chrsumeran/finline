@@ -2,14 +2,13 @@
 	import { tv, type VariantProps } from "tailwind-variants";
 
 	const inputGroupButtonVariants = tv({
-		// Sits inside a 54px field, so it overrides the Button's own 54px size.
-		base: "flex items-center gap-2 rounded-md text-sm/5 shadow-none",
+		base: "gap-2 text-sm flex items-center shadow-none",
 		variants: {
 			size: {
-				xs: "min-h-8 gap-1 rounded-sm px-2 text-xs/4",
-				sm: "min-h-9 px-3",
-				"icon-xs": "size-8 min-h-0 rounded-sm p-0",
-				"icon-sm": "size-9 min-h-0 p-0",
+				xs: "h-6 gap-1 rounded-[calc(var(--radius)_-_5px)] px-1.5 [&>svg:not([class*='size-'])]:size-3.5",
+				sm: "",
+				"icon-xs": "size-6 rounded-[calc(var(--radius)_-_5px)] p-0 has-[>svg]:p-0",
+				"icon-sm": "size-8 p-0 has-[>svg]:p-0",
 			},
 		},
 		defaultVariants: {
