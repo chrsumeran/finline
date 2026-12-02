@@ -6,6 +6,7 @@
 	import TagIcon from 'phosphor-svelte/lib/TagIcon';
 	import TrashIcon from 'phosphor-svelte/lib/TrashIcon';
 	import WarningCircleIcon from 'phosphor-svelte/lib/WarningCircleIcon';
+	import CarrierDialog from '#lib/components/CarrierDialog.svelte';
 	import FishPhoto from '#lib/components/FishPhoto.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import TagReview from '#lib/components/TagReview.svelte';
@@ -206,3 +207,7 @@
 		</form>
 	</div>
 </div>
+
+{#if form?.carrierCheck}
+	<CarrierDialog check={form.carrierCheck} />
+{/if}

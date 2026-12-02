@@ -6,6 +6,7 @@
 	import PlusIcon from 'phosphor-svelte/lib/PlusIcon';
 	import FishPhoto from '#lib/components/FishPhoto.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
+	import SpawnList from '#lib/components/SpawnList.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Empty from '#lib/components/ui/empty/index.js';
@@ -38,9 +39,22 @@
 	<Card.Root>
 		<Card.Header>
 			<Card.Title><h2>Spawns</h2></Card.Title>
+			{#if data.spawns.length > 0}
+				<Card.Description class="tabular-nums">{data.spawns.length} in progress</Card.Description>
+				<Card.Action>
+					<Button variant="outline" size="sm" href="/spawns">View all</Button>
+				</Card.Action>
+			{/if}
 		</Card.Header>
 		<Card.Content>
-			{@render empty(EggIcon, 'No spawns in progress', 'Spawns you follow will show their current stage here.')}
+			{#if data.spawns.length > 0}
+				<SpawnList spawns={data.spawns} />
+			{:else}
+				{@render empty(EggIcon, 'No spawns in progress', 'Spawns you follow will show their current stage here.')}
+				<div class="flex justify-center">
+					<Button href="/spawns/new" size="sm" variant="outline">Plan a pairing</Button>
+				</div>
+			{/if}
 		</Card.Content>
 	</Card.Root>
 

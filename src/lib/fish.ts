@@ -43,6 +43,25 @@ export function carriesDoubleTail(fish: Pick<Fish, 'carries'>): boolean {
 	return fish.carries.includes(DOUBLE_TAIL.value);
 }
 
+/** What matters for a pairing: "Halfmoon · Long fins · Royal blue · Solid · Carries double tail". */
+export function breedingSummary(
+	fish: Pick<Fish, 'tail_type' | 'fin_length' | 'color' | 'pattern' | 'double_tail' | 'carries'>
+): string {
+	const fins = traitLabel('fin_length', fish.fin_length);
+	return (
+		[
+			fish.double_tail ? DOUBLE_TAIL.label : undefined,
+			traitLabel('tail_type', fish.tail_type),
+			fins ? `${fins} fins` : undefined,
+			traitLabel('color', fish.color),
+			traitLabel('pattern', fish.pattern),
+			!fish.double_tail && carriesDoubleTail(fish) ? 'Carries double tail' : undefined
+		]
+			.filter(Boolean)
+			.join(' · ') || 'No traits set'
+	);
+}
+
 /** Sorts names the way people read them: "Fry 2" before "Fry 10". */
 export const byName = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
 

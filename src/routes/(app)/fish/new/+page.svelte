@@ -1,5 +1,6 @@
 <script lang="ts">
 	import WarningCircleIcon from 'phosphor-svelte/lib/WarningCircleIcon';
+	import CarrierDialog from '#lib/components/CarrierDialog.svelte';
 	import FishForm from '#lib/components/FishForm.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
@@ -13,6 +14,7 @@
 <FishForm
 	values={form?.values ?? data.values}
 	errors={form?.errors}
+	spawns={data.spawns}
 	submitLabel="Add fish"
 	cancelHref="/fish"
 >
@@ -26,3 +28,7 @@
 		{/if}
 	{/snippet}
 </FishForm>
+
+{#if form?.carrierCheck}
+	<CarrierDialog check={form.carrierCheck} />
+{/if}

@@ -1,9 +1,14 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
 	import CameraIcon from 'phosphor-svelte/lib/CameraIcon';
+	import HeartIcon from 'phosphor-svelte/lib/HeartIcon';
+	import InfoIcon from 'phosphor-svelte/lib/InfoIcon';
 	import ClipboardTextIcon from 'phosphor-svelte/lib/ClipboardTextIcon';
 	import ImagesIcon from 'phosphor-svelte/lib/ImagesIcon';
 	import PencilSimpleIcon from 'phosphor-svelte/lib/PencilSimpleIcon';
 	import CareLogList from '#lib/components/CareLogList.svelte';
+	import SpawnList from '#lib/components/SpawnList.svelte';
+	import * as Alert from '#lib/components/ui/alert/index.js';
 	import FishPhoto from '#lib/components/FishPhoto.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';
@@ -12,10 +17,12 @@
 	import * as Empty from '#lib/components/ui/empty/index.js';
 	import { carriesDoubleTail, sexLabel, statusLabel } from '#lib/fish.js';
 	import { ageFrom, dayKey, formatDate, formatDay } from '#lib/format.js';
+	import type { PedigreeNode } from '#lib/pedigree.js';
+	import { pairName } from '#lib/spawns.js';
 	import { TRAIT_KINDS, TRAITS, traitLabel } from '#lib/traits.js';
 	import type { PageProps } from './$types';
 
-	let { data }: PageProps = $props();
+	let { data, form }: PageProps = $props();
 
 	const fish = $derived(data.fish);
 	const latest = $derived(data.photos[0]);
@@ -26,6 +33,12 @@
 			.filter(Boolean)
 			.join(' · ')
 	);
+	// The planner starts with this fish picked, on the side its sex allows.
+	const planHref = $derived(
+		fish.sex === 'male' ? `/spawns/new?sire=${fish.id}` : fish.sex === 'female' ? `/spawns/new?dam=${fish.id}` : '/spawns/new'
+	);
+	const and = new Intl.ListFormat('en', { type: 'conjunction' });
+	let marking = $state(false);
 </script>
 
 <PageHeader title={fish.name} {eyebrow} back={{ href: '/fish', label: 'Fish' }}>
@@ -129,6 +142,32 @@
 			</Card.Content>
 		</Card.Root>
 
+		{#if data.pedigree?.sire || data.pedigree?.dam}
+			{@render pedigreeCard(data.pedigree)}
+		{/if}
+
+		{#if fish.status === 'active' || data.spawns.length > 0}
+			<Card.Root>
+				<Card.Header>
+					<Card.Title><h2>Breeding</h2></Card.Title>
+					{#if fish.status === 'active'}
+						<Card.Action>
+							<Button variant="outline" size="sm" href={planHref}>
+								<HeartIcon aria-hidden="true" /> Plan a pairing
+							</Button>
+						</Card.Action>
+					{/if}
+				</Card.Header>
+				<Card.Content>
+					{#if data.spawns.length > 0}
+						<SpawnList spawns={data.spawns} />
+					{:else}
+						<p class="text-muted-foreground">{fish.name} hasn't been paired yet.</p>
+					{/if}
+				</Card.Content>
+			</Card.Root>
+		{/if}
+
 		<Card.Root>
 			<Card.Header>
 				<Card.Title><h2>Care log</h2></Card.Title>
@@ -148,6 +187,75 @@
 		</Card.Root>
 	</div>
 </div>
+
+{#snippet pedigreeCard(tree: PedigreeNode)}
+	<Card.Root>
+		<Card.Header>
+			<Card.Title><h2>Pedigree</h2></Card.Title>
+			{#if fish.spawn_id}
+				<Card.Description>
+					From the <a href="/spawns/{fish.spawn_id}" class="text-primary underline-offset-4 hover:underline"
+						>{pairName(tree.sire?.fish ?? null, tree.dam?.fish ?? null)}</a
+					> spawn.
+				</Card.Description>
+			{/if}
+		</Card.Header>
+		<Card.Content class="flex flex-col gap-4">
+			{#if data.unmarkedParents.length > 0}
+				<Alert.Root>
+					<InfoIcon aria-hidden="true" />
+					<Alert.Title>Both parents must carry double tail</Alert.Title>
+					<Alert.Description class="flex flex-col items-start gap-3">
+						<p>
+							{fish.name} is double tail, so it got the gene from each parent. {and.format(
+								data.unmarkedParents.map((parent) => parent.name)
+							)}
+							{data.unmarkedParents.length === 1 ? "isn't" : "aren't"} marked as carrying it yet.
+						</p>
+						{#if form?.carrierError}<p class="text-destructive">{form.carrierError}</p>{/if}
+						<form
+							method="POST"
+							action="?/markCarriers"
+							use:enhance={() => {
+								marking = true;
+								return async ({ update }) => {
+									await update();
+									marking = false;
+								};
+							}}
+						>
+							<Button type="submit" size="sm" variant="outline" disabled={marking}>
+								{marking ? 'Marking…' : 'Mark as carriers'}
+							</Button>
+						</form>
+					</Alert.Description>
+				</Alert.Root>
+			{/if}
+			{@render ancestors(tree)}
+		</Card.Content>
+	</Card.Root>
+{/snippet}
+
+<!-- Up to three generations, each one indented under the fish it belongs to. -->
+{#snippet ancestors(node: PedigreeNode)}
+	<ul class="flex flex-col gap-2">
+		{#each [{ role: 'Sire', parent: node.sire }, { role: 'Dam', parent: node.dam }] as { role, parent } (role)}
+			{#if parent}
+				<li class="flex flex-col gap-2">
+					<p class="flex min-w-0 items-baseline gap-2">
+						<span class="w-8 shrink-0 text-sm text-muted-foreground">{role}</span>
+						<a href="/fish/{parent.fish.id}" class="truncate font-medium text-primary underline-offset-4 hover:underline">
+							{parent.fish.name}
+						</a>
+					</p>
+					{#if parent.sire || parent.dam}
+						<div class="ml-3 border-l pl-3">{@render ancestors(parent)}</div>
+					{/if}
+				</li>
+			{/if}
+		{/each}
+	</ul>
+{/snippet}
 
 {#snippet row(label: string, value: string | undefined, empty = 'Not set')}
 	<dt class="text-muted-foreground">{label}</dt>

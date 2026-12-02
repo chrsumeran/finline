@@ -4,6 +4,7 @@ import { formatDate } from '#lib/format.js';
 import { isUuid } from '#lib/ids.js';
 import { PHOTO_BUCKET } from '#lib/photos.js';
 import { analysisConfigured } from '#lib/server/analyze.js';
+import { carrierCheck } from '#lib/server/lineage.js';
 import { signPhotos } from '#lib/server/photos.js';
 import { DOUBLE_TAIL } from '#lib/traits.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -44,7 +45,7 @@ export const actions = {
 
 		const { data: photo } = await supabase
 			.from('photos')
-			.select('id, fish(carries)')
+			.select('id, fish(name, carries, double_tail, spawn_id)')
 			.eq('id', params.photoId)
 			.eq('fish_id', params.id)
 			.maybeSingle();
@@ -61,6 +62,12 @@ export const actions = {
 
 		const { error: photoError } = await supabase.from('photos').update({ reviewed: true }).eq('id', params.photoId);
 		if (photoError) return fail(500, { reviewError: "The tags weren't saved. Try again." });
+
+		// Turning out double tail shows both parents carry the gene.
+		if (changes.double_tail && !photo.fish.double_tail && photo.fish.spawn_id) {
+			const check = await carrierCheck(supabase, { id: params.id, name: photo.fish.name });
+			if (check) return { carrierCheck: check };
+		}
 		redirect(303, `/fish/${params.id}`);
 	},
 

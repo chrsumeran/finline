@@ -166,7 +166,7 @@
 		</Card.Header>
 		<Card.Content>
 			<Field.Group>
-				{#if spawns}
+				{#if spawns && spawns.length > 0}
 					<Field.Field data-invalid={errors.spawn_id ? true : undefined}>
 						<Field.Label for="spawn_id">Bred from</Field.Label>
 						<NativeSelect.Root id="spawn_id" name="spawn_id" value={values.spawn_id} class="w-full">

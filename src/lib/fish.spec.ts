@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fishFormValues, fishRow, readFishForm, traitSummary, type FishFormData } from './fish.js';
+import { breedingSummary, fishFormValues, fishRow, readFishForm, traitSummary, type FishFormData } from './fish.js';
 
 function formData(fields: Record<string, string>) {
 	const data = new FormData();
@@ -96,5 +96,18 @@ describe('traitSummary', () => {
 			'Double tail · Halfmoon · Royal blue'
 		);
 		expect(traitSummary({ tail_type: null, color: null, pattern: null, double_tail: false })).toBe('');
+	});
+});
+
+describe('breedingSummary', () => {
+	it('lists the traits and hidden genes that matter for a pairing', () => {
+		const fish = { tail_type: 'halfmoon', fin_length: 'long', color: 'royal_blue', pattern: null, double_tail: false };
+		expect(breedingSummary({ ...fish, carries: ['double_tail'] })).toBe(
+			'Halfmoon · Long fins · Royal blue · Carries double tail'
+		);
+		expect(breedingSummary({ ...fish, double_tail: true, carries: [] })).toBe('Double tail · Halfmoon · Long fins · Royal blue');
+		expect(
+			breedingSummary({ tail_type: null, fin_length: null, color: null, pattern: null, double_tail: false, carries: [] })
+		).toBe('No traits set');
 	});
 });

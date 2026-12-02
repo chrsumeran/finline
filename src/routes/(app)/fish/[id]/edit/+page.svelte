@@ -2,6 +2,7 @@
 	import { enhance } from '$app/forms';
 	import TrashIcon from 'phosphor-svelte/lib/TrashIcon';
 	import WarningCircleIcon from 'phosphor-svelte/lib/WarningCircleIcon';
+	import CarrierDialog from '#lib/components/CarrierDialog.svelte';
 	import FishForm from '#lib/components/FishForm.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
@@ -28,6 +29,7 @@
 		action="?/save"
 		values={form?.values ?? data.values}
 		errors={form?.errors}
+		spawns={data.spawns}
 		submitLabel="Save changes"
 		cancelHref="/fish/{data.fish.id}"
 		showStatus
@@ -98,3 +100,7 @@
 		</Card.Content>
 	</Card.Root>
 </div>
+
+{#if form?.carrierCheck}
+	<CarrierDialog check={form.carrierCheck} />
+{/if}
