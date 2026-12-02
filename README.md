@@ -34,6 +34,12 @@ notifications are off and the rest of the app works. See [Photo tags](#photo-tag
 Locally, sign-in emails never leave your machine. Open Mailpit at <http://127.0.0.1:54324> to click
 the link or copy the code.
 
+For something to look at, `pnpm db:seed` fills the account `sample@example.com` with sample data:
+16 fish over three generations with drawn photos, a spawn at every stage, care logs, reminders due
+today and later, and photos whose suggested tags are waiting for review. Sign in as that address. To
+fill another account, pass `--email you@example.com`. `--reset` replaces what the account already
+has. Dates are relative to the day you run it, and `pnpm db:reset` clears it all.
+
 | Script                       | What it does                                              |
 | ---------------------------- | --------------------------------------------------------- |
 | `pnpm dev`                   | Dev server                                                |
@@ -42,6 +48,7 @@ the link or copy the code.
 | `pnpm build`                 | Production build                                          |
 | `pnpm db:start` / `db:stop`  | Start or stop local Supabase                              |
 | `pnpm db:reset`              | Recreate the local database from the migrations           |
+| `pnpm db:seed`               | Fill a local account with sample data (see above)         |
 | `pnpm db:types`              | Regenerate `src/lib/database.types.ts` from the local DB |
 
 ## How sign-in works
@@ -190,6 +197,9 @@ src/
     (app)/             signed-in pages: Home, fish/, spawns/, logs/, settings/
     api/analyze/       tag suggestions for one photo
     api/push/          saves or forgets this device's push subscription
+scripts/
+  seed.mjs             sample data for a local account (`pnpm db:seed`)
+  sample-photo.mjs     draws the sample photos from each fish's traits
 supabase/
   migrations/0001_init.sql               the schema from the spec, unchanged
   migrations/0002_send_reminders_cron.sql   the cron job that calls send-reminders
