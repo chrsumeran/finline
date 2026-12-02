@@ -1,6 +1,13 @@
 import { fail, redirect } from '@sveltejs/kit';
+import { VAPID_PUBLIC_KEY } from '$app/env/private';
 import { isTheme, THEME_COOKIE } from '#lib/theme.js';
-import type { Actions } from './$types';
+import type { Actions, PageServerLoad } from './$types';
+
+export const load: PageServerLoad = async ({ locals: { supabase } }) => {
+	// The devices this account gets reminders on, so the page can tell whether this one is among them.
+	const { data } = await supabase.from('push_subscriptions').select('endpoint');
+	return { vapidPublicKey: VAPID_PUBLIC_KEY ?? null, pushEndpoints: data?.map((row) => row.endpoint) ?? [] };
+};
 
 export const actions = {
 	theme: async ({ request, cookies, locals }) => {

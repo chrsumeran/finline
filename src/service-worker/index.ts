@@ -37,6 +37,61 @@ self.addEventListener('fetch', (event) => {
 	}
 });
 
+// Reminders pushed by the send-reminders Edge Function. A push must always show a notification.
+self.addEventListener('push', (event) => {
+	const { title, body, url, tag } = readPush(event.data);
+	event.waitUntil(
+		self.registration.showNotification(title, {
+			body,
+			// One notification per reminder: if a push arrives twice, the second replaces the first.
+			tag,
+			icon: new URL('icons/icon-192.png', self.location.href).href,
+			data: { url }
+		})
+	);
+});
+
+// A tap opens the reminder's spawn, in a window of the app that's already open or a new one.
+self.addEventListener('notificationclick', (event) => {
+	event.notification.close();
+	const data: unknown = event.notification.data;
+	const url = appPath(typeof data === 'object' && data !== null && 'url' in data ? data.url : undefined);
+	event.waitUntil(openWindow(new URL(url, self.location.origin).href));
+});
+
+async function openWindow(href: string) {
+	const [open] = await self.clients.matchAll({ type: 'window' });
+	if (open) {
+		await open.focus();
+		await open.navigate(href);
+	} else {
+		await self.clients.openWindow(href);
+	}
+}
+
+function readPush(data: PushMessageData | null) {
+	let payload: Record<string, unknown> = {};
+	try {
+		const json: unknown = data?.json();
+		if (typeof json === 'object' && json !== null) payload = json as Record<string, unknown>;
+	} catch {
+		// Not JSON: show the generic notification.
+	}
+	return {
+		title: typeof payload.title === 'string' ? payload.title : 'Betta Breeder',
+		body: typeof payload.body === 'string' ? payload.body : 'A reminder is due.',
+		url: appPath(payload.url),
+		tag: typeof payload.tag === 'string' ? payload.tag : undefined
+	};
+}
+
+/** A path in this app, so a push can't send a tap anywhere else. */
+function appPath(value: unknown): string {
+	if (typeof value !== 'string') return '/';
+	const url = new URL(value, self.location.origin);
+	return url.origin === self.location.origin ? url.pathname + url.search : '/';
+}
+
 function offlinePage() {
 	return new Response(OFFLINE_HTML, {
 		status: 503,

@@ -1,13 +1,19 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { applyAction, enhance, type SubmitFunction } from '$app/forms';
 	import { refreshAll } from '$app/navigation';
 	import CheckCircleIcon from 'phosphor-svelte/lib/CheckCircleIcon';
 	import SignOutIcon from 'phosphor-svelte/lib/SignOutIcon';
+	import WarningCircleIcon from 'phosphor-svelte/lib/WarningCircleIcon';
 	import PageHeader from '#lib/components/PageHeader.svelte';
+	import * as Alert from '#lib/components/ui/alert/index.js';
 	import * as Avatar from '#lib/components/ui/avatar/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
+	import * as Field from '#lib/components/ui/field/index.js';
+	import { Switch } from '#lib/components/ui/switch/index.js';
 	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
+	import { currentSubscription, forgetDevice, pushSupport, turnOffPush, turnOnPush } from '#lib/push.js';
 	import { applyTheme, isTheme, type Theme } from '#lib/theme.js';
 	import type { PageProps } from './$types';
 
@@ -15,6 +21,68 @@
 
 	const email = $derived(data.user?.email ?? '');
 	const initial = $derived(email.trim().charAt(0).toUpperCase() || '?');
+
+	// Sign out with a normal post, once this device has stopped getting the account's reminders.
+	async function signOut(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
+		event.preventDefault();
+		const form = event.currentTarget;
+		await forgetDevice();
+		form.submit();
+	}
+
+	// Notifications are per device: the switch says whether this browser gets the reminders.
+	type PushState = 'checking' | 'not-configured' | 'unsupported' | 'needs-install' | 'denied' | 'off' | 'on';
+	let pushState = $state<PushState>('checking');
+	// The position a tap asked for, while it's being applied.
+	let pushPending = $state<boolean>();
+	let pushError = $state<string>();
+	const canTogglePush = $derived(pushState === 'on' || pushState === 'off');
+
+	const pushHints: Partial<Record<PushState, string>> = {
+		'not-configured': "Notifications aren't set up on this server yet. Reminders still show on Home.",
+		unsupported: "This browser can't show notifications. Reminders still show on Home.",
+		'needs-install':
+			'On iPhone and iPad, add Betta Breeder to your Home Screen first: tap Share, then Add to Home Screen. Open it from there and turn this on.',
+		denied: "Notifications are blocked for this site. Allow them in your browser's site settings, then reload this page."
+	};
+
+	onMount(() => {
+		readPushState().then((state) => (pushState = state));
+	});
+
+	async function readPushState(): Promise<PushState> {
+		if (!data.vapidPublicKey) return 'not-configured';
+		const support = pushSupport();
+		if (support !== 'supported') return support;
+		if (Notification.permission === 'denied') return 'denied';
+		const subscription = await currentSubscription();
+		return subscription && data.pushEndpoints.includes(subscription.endpoint) ? 'on' : 'off';
+	}
+
+	async function setPush(on: boolean) {
+		if (!data.vapidPublicKey || pushPending !== undefined) return;
+		pushPending = on;
+		pushError = undefined;
+		try {
+			if (on) {
+				const permission = await turnOnPush(data.vapidPublicKey);
+				pushState = permission === 'granted' ? 'on' : permission === 'denied' ? 'denied' : 'off';
+			} else {
+				await turnOffPush();
+				pushState = 'off';
+			}
+		} catch (error) {
+			console.error(error);
+			pushError = on
+				? "Notifications couldn't be turned on for this device. Try again."
+				: "Notifications couldn't be turned off for this device. Try again.";
+			// Show what's really saved now.
+			await refreshAll().catch(() => {});
+			pushState = await readPushState();
+		} finally {
+			pushPending = undefined;
+		}
+	}
 
 	// A new theme shows at once; the server then keeps it in a cookie for later visits.
 	let pendingTheme = $state<Theme>();
@@ -93,13 +161,42 @@
 		</Card.Content>
 		<Card.Footer class="flex-col items-stretch gap-3 border-t sm:flex-row sm:items-center sm:justify-between">
 			<p class="text-muted-foreground">Your fish stay saved. Sign back in with your email any time.</p>
-			<form method="POST" action="?/signout" class="shrink-0">
+			<form method="POST" action="?/signout" class="shrink-0" onsubmit={signOut}>
 				<Button type="submit" variant="outline" class="w-full sm:w-auto">
 					<SignOutIcon aria-hidden="true" />
 					Sign out
 				</Button>
 			</form>
 		</Card.Footer>
+	</Card.Root>
+
+	<Card.Root>
+		<Card.Header>
+			<Card.Title><h2>Notifications</h2></Card.Title>
+			<Card.Description>Get a notification when a reminder is due, even with the app closed.</Card.Description>
+		</Card.Header>
+		<Card.Content class="flex flex-col gap-4">
+			<Field.Field orientation="horizontal" data-disabled={canTogglePush || pushState === 'checking' ? undefined : true}>
+				<Field.Content>
+					<Field.Label for="push">Reminders on this device</Field.Label>
+					{#if pushHints[pushState]}
+						<Field.Description id="push-hint">{pushHints[pushState]}</Field.Description>
+					{/if}
+				</Field.Content>
+				<Switch
+					id="push"
+					bind:checked={() => pushPending ?? pushState === 'on', setPush}
+					disabled={!canTogglePush || pushPending !== undefined}
+					aria-describedby={pushHints[pushState] ? 'push-hint' : undefined}
+				/>
+			</Field.Field>
+			{#if pushError}
+				<Alert.Root variant="destructive">
+					<WarningCircleIcon aria-hidden="true" />
+					<Alert.Title>{pushError}</Alert.Title>
+				</Alert.Root>
+			{/if}
+		</Card.Content>
 	</Card.Root>
 
 	<Card.Root>

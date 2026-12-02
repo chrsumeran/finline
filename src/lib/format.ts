@@ -65,3 +65,34 @@ export function ageFrom(birthDay: string, today: string): string | undefined {
 	if (months < 24) return `${months} months old`;
 	return `${Math.floor(months / 12)} years old`;
 }
+
+/** The calendar day `days` after another, e.g. 2 days after `2026-12-30` is `2027-01-01`. */
+export function addDays(day: string, days: number): string {
+	return new Date(Date.parse(`${day}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** How far a time zone is ahead of UTC at a moment, in milliseconds. */
+function zoneOffset(instant: number, timeZone: string): number {
+	const parts = new Intl.DateTimeFormat('en-US', {
+		timeZone,
+		hourCycle: 'h23',
+		year: 'numeric',
+		month: 'numeric',
+		day: 'numeric',
+		hour: 'numeric',
+		minute: 'numeric',
+		second: 'numeric'
+	}).formatToParts(new Date(instant));
+	const part = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((p) => p.type === type)?.value);
+	const local = Date.UTC(part('year'), part('month') - 1, part('day'), part('hour'), part('minute'), part('second'));
+	return local - Math.floor(instant / 1000) * 1000;
+}
+
+/** The moment a calendar day reaches an hour on the clock in a time zone, e.g. 9:00 in Copenhagen. */
+export function atLocalHour(day: string, hour: number, timeZone: string): Date {
+	const asUtc = Date.parse(`${day}T${String(hour).padStart(2, '0')}:00:00Z`);
+	// Correct by the zone's offset, then once more in case that crossed a daylight saving change.
+	let instant = asUtc - zoneOffset(asUtc, timeZone);
+	instant = asUtc - zoneOffset(instant, timeZone);
+	return new Date(instant);
+}

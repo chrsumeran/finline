@@ -5,6 +5,7 @@ import { byName } from '#lib/fish.js';
 import { dayKey } from '#lib/format.js';
 import { isUuid } from '#lib/ids.js';
 import { fryCarries } from '#lib/pedigree.js';
+import { stageReminders, stageReminderTitles } from '#lib/reminders.js';
 import {
 	addFrySchema,
 	earliestDay,
@@ -58,6 +59,26 @@ async function currentSpawn(supabase: Client, id: string) {
 	return data;
 }
 
+/** A stage's reminders for this spawn that aren't done yet. */
+function openStageReminders(supabase: Client, spawnId: string, stage: string) {
+	return {
+		update: (values: TablesUpdate<'reminders'>) =>
+			supabase
+				.from('reminders')
+				.update(values)
+				.eq('spawn_id', spawnId)
+				.is('done_at', null)
+				.in('title', stageReminderTitles(stage)),
+		delete: () =>
+			supabase
+				.from('reminders')
+				.delete()
+				.eq('spawn_id', spawnId)
+				.is('done_at', null)
+				.in('title', stageReminderTitles(stage))
+	};
+}
+
 /** Each stage button says which stage it moves on from, so a double tap or a stale tab can't skip one. */
 const STALE = 'This spawn changed in another window. Check its stage and try again.';
 const NOT_SAVED = "The stage wasn't saved. Try again.";
@@ -87,6 +108,15 @@ export const actions = {
 			.eq('id', params.id)
 			.eq('status', spawn.status);
 		if (saveError) return fail(500, { stageError: NOT_SAVED });
+
+		// Moving on settles the last stage's reminders, and the new stage brings its own.
+		const day = (next.date && update[next.date]) || dayKey(new Date(), timeZone);
+		const reminders = stageReminders(params.id, next.value, day, timeZone);
+		const [settled, added] = await Promise.all([
+			openStageReminders(supabase, params.id, spawn.status).update({ done_at: new Date().toISOString() }),
+			reminders.length > 0 ? supabase.from('reminders').insert(reminders) : { error: null }
+		]);
+		if (settled.error || added.error) console.error('Could not update reminders', settled.error ?? added.error);
 		return { advanced: next.value };
 	},
 
@@ -110,6 +140,10 @@ export const actions = {
 			.eq('id', params.id)
 			.eq('status', spawn.status);
 		if (saveError) return fail(500, { stageError: NOT_SAVED });
+
+		// The undone stage's reminders go with it.
+		const { error: reminderError } = await openStageReminders(supabase, params.id, current.value).delete();
+		if (reminderError) console.error('Could not remove reminders', reminderError);
 		return { undone: current.value };
 	},
 
@@ -118,6 +152,14 @@ export const actions = {
 		if (!isInProgress(spawn.status)) return fail(400, { stageError: 'Only a spawn in progress can fail.' });
 		const { error: saveError } = await supabase.from('spawns').update({ status: 'failed' }).eq('id', params.id);
 		if (saveError) return fail(500, { stageError: NOT_SAVED });
+
+		// Nothing left to look after.
+		const { error: reminderError } = await supabase
+			.from('reminders')
+			.delete()
+			.eq('spawn_id', params.id)
+			.is('done_at', null);
+		if (reminderError) console.error('Could not remove reminders', reminderError);
 		return { failed: true };
 	},
 

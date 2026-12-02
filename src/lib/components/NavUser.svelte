@@ -1,6 +1,7 @@
 <script lang="ts">
 	import CaretUpDownIcon from 'phosphor-svelte/lib/CaretUpDownIcon';
 	import SignOutIcon from 'phosphor-svelte/lib/SignOutIcon';
+	import { forgetDevice } from '#lib/push.js';
 	import * as Avatar from './ui/avatar/index.js';
 	import * as DropdownMenu from './ui/dropdown-menu/index.js';
 	import * as Sidebar from './ui/sidebar/index.js';
@@ -10,8 +11,14 @@
 	const initial = $derived(email.trim().charAt(0).toUpperCase() || '?');
 	const sidebar = Sidebar.useSidebar();
 
-	// "Sign out" in the menu posts the same form as the button in Settings.
+	// "Sign out" in the menu posts the same form as the button in Settings, once this device has
+	// stopped getting the account's reminders.
 	let signOutForm = $state<HTMLFormElement>();
+	async function signOut() {
+		const form = signOutForm;
+		await forgetDevice();
+		form?.submit();
+	}
 </script>
 
 <form method="POST" action="/settings?/signout" bind:this={signOutForm} hidden></form>
@@ -42,7 +49,7 @@
 					</div>
 				</DropdownMenu.Label>
 				<DropdownMenu.Separator />
-				<DropdownMenu.Item onSelect={() => signOutForm?.requestSubmit()}>
+				<DropdownMenu.Item onSelect={signOut}>
 					<SignOutIcon aria-hidden="true" />
 					Sign out
 				</DropdownMenu.Item>
