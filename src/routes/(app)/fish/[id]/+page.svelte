@@ -8,6 +8,7 @@
 	import PencilSimpleIcon from 'phosphor-svelte/lib/PencilSimpleIcon';
 	import CareLogList from '#lib/components/CareLogList.svelte';
 	import SpawnList from '#lib/components/SpawnList.svelte';
+	import FishLoader from '#lib/components/FishLoader.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import FishPhoto from '#lib/components/FishPhoto.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
@@ -238,7 +239,7 @@
 							}}
 						>
 							<Button type="submit" size="sm" variant="outline" disabled={marking}>
-								{marking ? 'Marking…' : 'Mark as carriers'}
+								{#if marking}<FishLoader size={16} mono /> Marking…{:else}Mark as carriers{/if}
 							</Button>
 						</form>
 					</Alert.Description>

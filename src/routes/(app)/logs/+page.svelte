@@ -11,6 +11,7 @@
 	import WarningCircleIcon from 'phosphor-svelte/lib/WarningCircleIcon';
 	import CareLogList from '#lib/components/CareLogList.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
+	import FishLoader from '#lib/components/FishLoader.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
@@ -127,7 +128,7 @@
 						{#if errors.note}<Field.Error id="note-error">{errors.note}</Field.Error>{/if}
 					</Field.Field>
 
-					<Button type="submit" disabled={pending}>{pending ? 'Adding…' : 'Add to log'}</Button>
+					<Button type="submit" disabled={pending}>{#if pending}<FishLoader size={16} mono /> Adding…{:else}Add to log{/if}</Button>
 					<p class="sr-only" role="status">{form && 'added' in form && form.added ? 'Added to the log.' : ''}</p>
 				</Field.Group>
 			</form>

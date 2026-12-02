@@ -6,12 +6,12 @@
 	import ImageIcon from 'phosphor-svelte/lib/ImageIcon';
 	import WarningCircleIcon from 'phosphor-svelte/lib/WarningCircleIcon';
 	import PageHeader from '#lib/components/PageHeader.svelte';
+	import FishLoader from '#lib/components/FishLoader.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Field from '#lib/components/ui/field/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
-	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import { newPhotoPath, PHOTO_BUCKET, PHOTO_TIPS, resizePhoto, takenAtFromDay, toDateInput } from '#lib/photos.js';
 	import { supabaseBrowser } from '#lib/supabase.js';
 	import type { PageProps } from './$types';
@@ -146,7 +146,7 @@
 			</Button>
 			<Button onclick={upload} disabled={step === 'uploading' || !takenOn}>
 				{#if step === 'uploading'}
-					<Spinner aria-hidden="true" /> Uploading…
+					<FishLoader size={16} mono /> Uploading…
 				{:else}
 					Upload photo
 				{/if}
@@ -176,7 +176,7 @@
 			</Button>
 			<Button variant="outline" onclick={() => libraryInput?.click()} disabled={step === 'preparing'}>
 				{#if step === 'preparing'}
-					<Spinner aria-hidden="true" /> Opening…
+					<FishLoader size={16} mono /> Opening…
 				{:else}
 					<ImageIcon aria-hidden="true" /> Choose photo
 				{/if}

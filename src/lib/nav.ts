@@ -4,19 +4,27 @@ import FishIcon from 'phosphor-svelte/lib/FishSimpleIcon';
 import GearSixIcon from 'phosphor-svelte/lib/GearSixIcon';
 import HouseIcon from 'phosphor-svelte/lib/HouseIcon';
 
-/** `panel`: from 1024px the sidebar lists the section's fish or spawns beside its pages. */
-export type Section = { href: string; label: string; icon: typeof HouseIcon; panel?: boolean };
+/**
+ * `panel`: from 1024px the sidebar lists the section's fish or spawns beside its pages.
+ * `loading`: what a slow page in the section says while the betta swims.
+ */
+export type Section = { href: string; label: string; icon: typeof HouseIcon; loading: string; panel?: boolean };
 
 /** The four main sections, at the top of the sidebar's rail. */
 export const mainSections: Section[] = [
-	{ href: '/', label: 'Home', icon: HouseIcon },
-	{ href: '/fish', label: 'Fish', icon: FishIcon, panel: true },
-	{ href: '/spawns', label: 'Spawns', icon: EggIcon, panel: true },
-	{ href: '/logs', label: 'Logs', icon: ClipboardTextIcon }
+	{ href: '/', label: 'Home', icon: HouseIcon, loading: 'Loading Home' },
+	{ href: '/fish', label: 'Fish', icon: FishIcon, loading: 'Loading your fish', panel: true },
+	{ href: '/spawns', label: 'Spawns', icon: EggIcon, loading: 'Loading your spawns', panel: true },
+	{ href: '/logs', label: 'Logs', icon: ClipboardTextIcon, loading: 'Loading your care log' }
 ];
 
 /** Sits at the bottom of the sidebar's rail, and last in the tab bar. */
-export const settingsSection: Section = { href: '/settings', label: 'Settings', icon: GearSixIcon };
+export const settingsSection: Section = {
+	href: '/settings',
+	label: 'Settings',
+	icon: GearSixIcon,
+	loading: 'Loading settings'
+};
 
 /** Every section: the tab bar on phones. */
 export const sections: Section[] = [...mainSections, settingsSection];

@@ -10,6 +10,7 @@
 	import XCircleIcon from 'phosphor-svelte/lib/XCircleIcon';
 	import OutcomeList from '#lib/components/OutcomeList.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
+	import FishLoader from '#lib/components/FishLoader.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -162,7 +163,7 @@
 									</Field.Field>
 								{/if}
 								<Button type="submit" disabled={pending !== undefined}>
-									{pending === 'advance' ? 'Saving…' : next.action}
+									{#if pending === 'advance'}<FishLoader size={16} mono /> Saving…{:else}{next.action}{/if}
 								</Button>
 							</div>
 							{#if form?.dayError}<Field.Error id="day-error">{form.dayError}</Field.Error>{/if}
@@ -210,7 +211,7 @@
 											variant="destructive"
 											disabled={pending !== undefined}
 										>
-											{pending === 'markFailed' ? 'Saving…' : 'Mark as failed'}
+											{#if pending === 'markFailed'}<FishLoader size={16} mono /> Saving…{:else}Mark as failed{/if}
 										</AlertDialog.Action>
 									</AlertDialog.Footer>
 								</AlertDialog.Content>
@@ -340,7 +341,7 @@
 					/>
 				</Field.Field>
 				<Button type="submit" variant="outline" disabled={pending !== undefined}>
-					{pending === 'maleRemoved' ? 'Saving…' : 'Save'}
+					{#if pending === 'maleRemoved'}<FishLoader size={16} mono /> Saving…{:else}Save{/if}
 				</Button>
 			</div>
 			<p id="male-hint" class="text-sm text-muted-foreground">The male tends the nest until the fry swim freely.</p>
@@ -406,8 +407,7 @@
 			</Field.Field>
 		</div>
 		<Button type="submit" disabled={pending !== undefined} class="self-start">
-			<PlusIcon aria-hidden="true" />
-			{pending === 'addFry' ? 'Adding…' : 'Add fry'}
+			{#if pending === 'addFry'}<FishLoader size={16} mono /> Adding…{:else}<PlusIcon aria-hidden="true" /> Add fry{/if}
 		</Button>
 	</form>
 {/snippet}
@@ -458,7 +458,7 @@
 				</Field.Group>
 				<div class="flex items-center gap-3">
 					<Button type="submit" variant="outline" disabled={pending !== undefined}>
-						{pending === 'details' ? 'Saving…' : 'Save details'}
+						{#if pending === 'details'}<FishLoader size={16} mono /> Saving…{:else}Save details{/if}
 					</Button>
 					{#if form?.detailsSaved}<p class="text-sm text-muted-foreground" role="status">Saved.</p>{/if}
 				</div>
@@ -500,7 +500,7 @@
 						<AlertDialog.Footer>
 							<AlertDialog.Cancel>Keep</AlertDialog.Cancel>
 							<AlertDialog.Action type="submit" form="delete-spawn" variant="destructive" disabled={pending !== undefined}>
-								{pending === 'delete' ? 'Deleting…' : 'Delete'}
+								{#if pending === 'delete'}<FishLoader size={16} mono /> Deleting…{:else}Delete{/if}
 							</AlertDialog.Action>
 						</AlertDialog.Footer>
 					</AlertDialog.Content>

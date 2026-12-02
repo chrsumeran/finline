@@ -97,6 +97,13 @@
 	/* A hairline inside every photo, so a pale fish keeps its edge on a white card. */
 	--photo-ring: rgb(9 9 11 / 0.08);
 
+	/* The betta loader (FishLoader): its body, the light along its back, fins and fin rays. */
+	--fish-body: #00786f;
+	--fish-sheen: #5eead4;
+	--fish-fin: #00bba7;
+	--fish-fin-opacity: 0.5;
+	--fish-ray: #00786f;
+
 	--sidebar: #fafafa;
 	--sidebar-foreground: #09090b;
 	--sidebar-primary: #00786f;
@@ -160,6 +167,12 @@
 		--kind-note-ink: #d28e05;
 
 		--photo-ring: rgb(255 255 255 / 0.08);
+
+		--fish-body: #00bba7;
+		--fish-sheen: #ccfbf1;
+		--fish-fin: #00d5be;
+		--fish-fin-opacity: 0.6;
+		--fish-ray: #5eead4;
 
 		--sidebar: #18181b;
 		--sidebar-foreground: #fafafa;

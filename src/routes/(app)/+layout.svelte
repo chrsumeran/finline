@@ -1,6 +1,8 @@
 <script lang="ts">
-	import { page } from '$app/state';
+	import { fade } from 'svelte/transition';
+	import { navigating, page } from '$app/state';
 	import AppSidebar from '#lib/components/AppSidebar.svelte';
+	import FishLoader from '#lib/components/FishLoader.svelte';
 	import TabBar from '#lib/components/TabBar.svelte';
 	import * as Breadcrumb from '#lib/components/ui/breadcrumb/index.js';
 	import { Separator } from '#lib/components/ui/separator/index.js';
@@ -12,6 +14,25 @@
 
 	const section = $derived(currentSection(page.url.pathname));
 	const crumbs = $derived(page.data.crumbs ?? []);
+
+	// A page that takes over 400 ms to load fades back while the betta swims over it and says
+	// what's loading. Once it shows, it stays at least 600 ms, so it never flickers.
+	let slow = $state<string>();
+	let shownAt = 0;
+	$effect(() => {
+		const to = navigating.to;
+		if (to) {
+			const timer = setTimeout(() => {
+				slow = currentSection(to.url.pathname)?.loading ?? 'Loading';
+				shownAt = performance.now();
+			}, 400);
+			return () => clearTimeout(timer);
+		}
+		if (slow) {
+			const timer = setTimeout(() => (slow = undefined), 600 - (performance.now() - shownAt));
+			return () => clearTimeout(timer);
+		}
+	});
 </script>
 
 <!-- The sidebar is the rail alone, except from 1024px in Fish and Spawns, where their list joins it. -->
@@ -60,13 +81,31 @@
 		     page is narrower, so it keeps a smaller gutter and measure. -->
 		<div
 			class={[
-				'flex flex-1 flex-col pt-[max(1.5rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(5.5rem+env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] md:p-6',
+				'relative flex flex-1 flex-col pt-[max(1.5rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(5.5rem+env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] md:p-6',
 				section?.panel ? 'lg:p-8' : 'lg:px-10 lg:pt-8 lg:pb-12'
 			]}
 		>
-			<div class={['mx-auto flex w-full flex-1 flex-col', section?.panel ? 'max-w-5xl' : 'max-w-6xl']}>
+			<div
+				class={[
+					'mx-auto flex w-full flex-1 flex-col transition-opacity ease-linear',
+					section?.panel ? 'max-w-5xl' : 'max-w-6xl',
+					slow ? 'opacity-35 duration-150' : 'duration-100'
+				]}
+			>
 				{@render children()}
 			</div>
+
+			{#if slow}
+				<!-- The betta keeps to the middle of the screen, however far down the page is scrolled.
+				     The rail and the header bar stay as they are. -->
+				<div class="pointer-events-none absolute inset-0" in:fade={{ duration: 150 }} out:fade={{ duration: 100 }}>
+					<div
+						class="sticky top-0 flex h-[calc(100svh-5.5rem)] items-center justify-center md:top-12 md:h-[calc(100svh-3rem)]"
+					>
+						<FishLoader size={96} label={slow} class="flex-col gap-2.5 text-[13px]/[18px] text-ink-soft" />
+					</div>
+				</div>
+			{/if}
 		</div>
 	</Sidebar.Inset>
 

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { enhance } from '$app/forms';
+	import FishLoader from './FishLoader.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
@@ -227,6 +228,6 @@
 
 	<div class="flex flex-col-reverse gap-3 sm:flex-row">
 		<Button variant="outline" href={cancelHref}>Cancel</Button>
-		<Button type="submit" disabled={pending}>{pending ? 'Saving…' : submitLabel}</Button>
+		<Button type="submit" disabled={pending}>{#if pending}<FishLoader size={16} mono /> Saving…{:else}{submitLabel}{/if}</Button>
 	</div>
 </form>

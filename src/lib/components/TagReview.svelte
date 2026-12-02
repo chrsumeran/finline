@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import FishLoader from './FishLoader.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Field from '#lib/components/ui/field/index.js';
 	import * as NativeSelect from '#lib/components/ui/native-select/index.js';
@@ -72,7 +73,7 @@
 	<div class="flex flex-col gap-3">
 		<Button type="submit" disabled={saving}>
 			{#if saving}
-				Saving…
+				<FishLoader size={16} mono /> Saving…
 			{:else if changeCount > 0}
 				Save {changeCount} {changeCount === 1 ? 'change' : 'changes'}
 			{:else}

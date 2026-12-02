@@ -5,6 +5,7 @@
 	import CarrierDialog from '#lib/components/CarrierDialog.svelte';
 	import FishForm from '#lib/components/FishForm.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
+	import FishLoader from '#lib/components/FishLoader.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -91,7 +92,7 @@
 						<AlertDialog.Footer>
 							<AlertDialog.Cancel>Keep</AlertDialog.Cancel>
 							<AlertDialog.Action type="submit" form="delete-fish" variant="destructive" disabled={deleting}>
-								{deleting ? 'Deleting…' : 'Delete'}
+								{#if deleting}<FishLoader size={16} mono /> Deleting…{:else}Delete{/if}
 							</AlertDialog.Action>
 						</AlertDialog.Footer>
 					</AlertDialog.Content>

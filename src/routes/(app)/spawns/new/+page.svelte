@@ -6,6 +6,7 @@
 	import WarningIcon from 'phosphor-svelte/lib/WarningIcon';
 	import OutcomeList from '#lib/components/OutcomeList.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
+	import FishLoader from '#lib/components/FishLoader.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
@@ -176,7 +177,7 @@
 
 		<div class="flex flex-col-reverse gap-3 sm:flex-row">
 			<Button variant="outline" href="/spawns">Cancel</Button>
-			<Button type="submit" disabled={pending || samePick}>{pending ? 'Saving…' : 'Save as planned'}</Button>
+			<Button type="submit" disabled={pending || samePick}>{#if pending}<FishLoader size={16} mono /> Saving…{:else}Save as planned{/if}</Button>
 		</div>
 	</form>
 {/if}

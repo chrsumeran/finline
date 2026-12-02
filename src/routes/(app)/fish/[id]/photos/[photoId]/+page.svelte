@@ -10,6 +10,7 @@
 	import FishPhoto from '#lib/components/FishPhoto.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import TagReview from '#lib/components/TagReview.svelte';
+	import FishLoader from '#lib/components/FishLoader.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
@@ -101,7 +102,11 @@
 					<Card.Description>What this photo suggested.</Card.Description>
 					<Card.Action><Badge variant="secondary">Reviewed</Badge></Card.Action>
 				{:else if analysis === 'running'}
-					<Card.Description>Looking at the photo. This takes a few seconds.</Card.Description>
+					<!-- The status line above already says this to screen readers. -->
+					<Card.Description class="flex items-center gap-2">
+						<FishLoader size={24} />
+						Looking at the photo. This takes a few seconds.
+					</Card.Description>
 				{:else if data.analysisAvailable}
 					<Card.Description>
 						Tail type, fin length, color and pattern from this photo. You check each one before anything changes.
@@ -138,11 +143,12 @@
 					<Button variant="outline" onclick={() => (reviewAgain = true)}>Review again</Button>
 				</Card.Content>
 			{:else if analysis === 'running'}
+				<!-- The placeholders stay still: the fish is the only thing moving. -->
 				<Card.Content class="flex flex-col gap-5" aria-hidden="true">
 					{#each { length: 5 }, index (index)}
 						<div class="flex flex-col gap-2">
-							<Skeleton class="h-4 w-20" />
-							<Skeleton class="h-9 w-full" />
+							<Skeleton class="h-4 w-20 animate-none" />
+							<Skeleton class="h-9 w-full animate-none" />
 						</div>
 					{/each}
 				</Card.Content>
@@ -199,7 +205,7 @@
 					<AlertDialog.Footer>
 						<AlertDialog.Cancel>Keep</AlertDialog.Cancel>
 						<AlertDialog.Action type="submit" form="delete-photo" variant="destructive" disabled={deleting}>
-							{deleting ? 'Deleting…' : 'Delete'}
+							{#if deleting}<FishLoader size={16} mono /> Deleting…{:else}Delete{/if}
 						</AlertDialog.Action>
 					</AlertDialog.Footer>
 				</AlertDialog.Content>

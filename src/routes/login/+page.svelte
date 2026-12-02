@@ -4,6 +4,7 @@
 	import { REGEXP_ONLY_DIGITS } from 'bits-ui';
 	import FishIcon from 'phosphor-svelte/lib/FishSimpleIcon';
 	import WarningCircleIcon from 'phosphor-svelte/lib/WarningCircleIcon';
+	import FishLoader from '#lib/components/FishLoader.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
@@ -89,7 +90,7 @@
 								{/if}
 							</Field.Field>
 							<Button type="submit" class="w-full" disabled={pending}>
-								{pending ? 'Sending…' : 'Send sign-in link'}
+								{#if pending}<FishLoader size={16} mono /> Sending…{:else}Send sign-in link{/if}
 							</Button>
 						</Field.Group>
 					</form>
@@ -140,7 +141,7 @@
 								{/if}
 							</Field.Field>
 							<Button type="submit" class="w-full" disabled={pending}>
-								{pending ? 'Checking…' : 'Sign in'}
+								{#if pending}<FishLoader size={16} mono /> Checking…{:else}Sign in{/if}
 							</Button>
 						</Field.Group>
 					</form>

@@ -2,6 +2,7 @@
 	import { applyAction, enhance } from '$app/forms';
 	import { goto } from '$app/navigation';
 	import WarningCircleIcon from 'phosphor-svelte/lib/WarningCircleIcon';
+	import FishLoader from './FishLoader.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
 	import type { CarrierCheck } from '#lib/pedigree.js';
@@ -62,7 +63,7 @@
 		<AlertDialog.Footer>
 			<AlertDialog.Cancel disabled={saving}>Not now</AlertDialog.Cancel>
 			<AlertDialog.Action type="submit" form="mark-carriers" disabled={saving}>
-				{saving ? 'Marking…' : 'Mark as carriers'}
+				{#if saving}<FishLoader size={16} mono /> Marking…{:else}Mark as carriers{/if}
 			</AlertDialog.Action>
 		</AlertDialog.Footer>
 	</AlertDialog.Content>
