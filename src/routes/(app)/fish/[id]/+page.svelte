@@ -37,6 +37,10 @@
 	const planHref = $derived(
 		fish.sex === 'male' ? `/spawns/new?sire=${fish.id}` : fish.sex === 'female' ? `/spawns/new?dam=${fish.id}` : '/spawns/new'
 	);
+	// The pair this fish was bred from. Without the family tree (it failed to load) the link still leads to the spawn.
+	const parents = $derived(
+		data.pedigree ? pairName(data.pedigree.sire?.fish ?? null, data.pedigree.dam?.fish ?? null) : 'View spawn'
+	);
 	const and = new Intl.ListFormat('en', { type: 'conjunction' });
 	let marking = $state(false);
 </script>
@@ -132,7 +136,16 @@
 			</Card.Header>
 			<Card.Content class="flex flex-col gap-4">
 				<dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2.5">
-					{@render row('Bought from', fish.source ?? undefined)}
+					{#if fish.spawn_id}
+						<dt class="text-muted-foreground">Bred from</dt>
+						<dd class="text-right font-medium">
+							<a href="/spawns/{fish.spawn_id}" class="text-primary underline-offset-4 hover:underline">{parents}</a>
+						</dd>
+					{/if}
+					<!-- A fish bred here has nothing to buy from, unless a seller was noted too. -->
+					{#if fish.source || !fish.spawn_id}
+						{@render row('Bought from', fish.source ?? undefined)}
+					{/if}
 					{@render row('Born', fish.birth_date ? formatDay(fish.birth_date) : undefined)}
 					{@render row('Status', statusLabel(fish.status))}
 				</dl>
