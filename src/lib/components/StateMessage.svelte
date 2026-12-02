@@ -34,7 +34,7 @@
 <div class={cn('mx-auto flex w-full max-w-140 flex-col items-center pt-[clamp(1.5rem,15svh,10.25rem)] text-center', className)}>
 	<div class="relative mb-7 size-18" aria-hidden="true">
 		<span class="tile absolute inset-0 grid place-items-center overflow-hidden rounded-[18px] text-white">
-			<FishIcon weight="fill" class="size-9" />
+			<FishIcon class="size-9" />
 			<i class="absolute top-[13px] right-3.5 size-[5px] rounded-full bg-white opacity-45"></i>
 			<i class="absolute top-2 right-2.5 size-[3px] rounded-full bg-white opacity-35"></i>
 		</span>
