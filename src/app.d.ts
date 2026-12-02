@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { AuthUser } from '#lib/auth.js';
 import type { Database } from '#lib/database.types.js';
+import type { Theme } from '#lib/theme.js';
 
 // See https://svelte.dev/docs/kit/types#app.d.ts
 declare global {
@@ -12,6 +13,8 @@ declare global {
 			user: AuthUser | null;
 			/** The browser's time zone from the `tz` cookie, or `UTC` until the browser has sent it. */
 			timeZone: string;
+			/** The appearance from the `theme` cookie: `system` follows the device. */
+			theme: Theme;
 		}
 		// interface Error {}
 		// interface PageData {}

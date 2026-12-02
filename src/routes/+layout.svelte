@@ -3,6 +3,7 @@
 	import { onMount } from 'svelte';
 	import { invalidate } from '$app/navigation';
 	import { supabaseBrowser } from '#lib/supabase.js';
+	import { THEME_COLORS } from '#lib/theme.js';
 	import { localTimeZone, TIME_ZONE_COOKIE } from '#lib/today.js';
 	import type { LayoutProps } from './$types';
 
@@ -30,5 +31,16 @@
 		return () => subscription.unsubscribe();
 	});
 </script>
+
+<svelte:head>
+	<!-- Browser chrome follows the theme: both colors while matching the device, one when pinned. -->
+	<meta name="color-scheme" content={data.theme === 'system' ? 'light dark' : data.theme} />
+	{#if data.theme === 'system'}
+		<meta name="theme-color" media="(prefers-color-scheme: light)" content={THEME_COLORS.light} />
+		<meta name="theme-color" media="(prefers-color-scheme: dark)" content={THEME_COLORS.dark} />
+	{:else}
+		<meta name="theme-color" content={THEME_COLORS[data.theme]} />
+	{/if}
+</svelte:head>
 
 {@render children()}

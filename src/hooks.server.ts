@@ -4,11 +4,13 @@ import type { Handle } from '@sveltejs/kit/hooks';
 import { PUBLIC_SUPABASE_ANON_KEY, PUBLIC_SUPABASE_URL } from '$app/env/public';
 import { getVerifiedUser, isPublicPath, safeRedirectPath } from '#lib/auth.js';
 import type { Database } from '#lib/database.types.js';
+import { parseTheme, THEME_COOKIE, themeClass } from '#lib/theme.js';
 import { isTimeZone, TIME_ZONE_COOKIE } from '#lib/today.js';
 
 export const handle: Handle = async ({ event, resolve }) => {
 	const timeZone = event.cookies.get(TIME_ZONE_COOKIE);
 	event.locals.timeZone = isTimeZone(timeZone) ? timeZone : 'UTC';
+	event.locals.theme = parseTheme(event.cookies.get(THEME_COOKIE));
 
 	// One client per request, acting as the signed-in user so RLS applies to every query.
 	event.locals.supabase = createServerClient<Database>(PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY, {
@@ -43,5 +45,9 @@ export const handle: Handle = async ({ event, resolve }) => {
 		redirect(303, safeRedirectPath(searchParams.get('next')));
 	}
 
-	return resolve(event);
+	// Put a pinned theme on <html> before the first paint. Read it late: the Settings
+	// action may have just changed it for this very response.
+	return resolve(event, {
+		transformPageChunk: ({ html }) => html.replace('%app.theme%', themeClass(event.locals.theme))
+	});
 };

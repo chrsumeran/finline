@@ -2,10 +2,26 @@
 
 /*
  * "Planted tank" design system: sand neutrals, water teal and one warm betta coral.
- * The raw tokens below switch between the Day tank (light) and the Tank at night (dark).
+ * The raw tokens below switch between the Day tank (light) and the Night tank (dark).
  * Tailwind reads them through `@theme inline`, so components use `bg-surface`, `text-fg-muted`,
  * `border-line`, … and never need `dark:` variants.
  */
+
+/*
+ * Night follows the device's dark mode unless Settings pinned a theme on this device:
+ * <html class="light"> keeps the Day tank, <html class="dark"> the Night tank.
+ */
+@custom-variant dark {
+	&:where(.dark, .dark *) {
+		@slot;
+	}
+	@media (prefers-color-scheme: dark) {
+		&:where(:not(.light, .light *)) {
+			@slot;
+		}
+	}
+}
+
 :root {
 	color-scheme: light;
 	--bg: #f4f1e9;
@@ -38,11 +54,9 @@
 	/* The tank lamp: a soft light falling from the top of each screen (phone, then desktop). */
 	--glow: rgb(255 255 255 / 0.75);
 	--glow-wide: rgb(255 255 255 / 0.75);
-}
 
-/* Night is not an inversion: deep blue-green water, moonlit text, teal and coral glow a little. */
-@media (prefers-color-scheme: dark) {
-	:root {
+	/* Night is not an inversion: deep blue-green water, moonlit text, teal and coral glow a little. */
+	@variant dark {
 		color-scheme: dark;
 		--bg: #0a1a20;
 		--surface: #11262e;
