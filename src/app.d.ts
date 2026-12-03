@@ -28,6 +28,8 @@ declare global {
 			spawnList?: SpawnListItem[];
 			/** On a page that doesn't exist: how Fish, Spawns and Logs stand ("14 active"), by address. */
 			sectionNotes?: Record<string, string>;
+			/** A page that fills the window edge to edge, as the tank editor does, without the page's margins. */
+			workspace?: boolean;
 		}
 		interface PageState {
 			/** Set when arriving from an upload, so the photo page suggests tags straight away. */

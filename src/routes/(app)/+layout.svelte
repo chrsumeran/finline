@@ -16,6 +16,8 @@
 	let { data, children }: LayoutProps = $props();
 
 	const section = $derived(currentSection(page.url.pathname));
+	// The tank editor fills the window below the header bar, above the tab bar on phones.
+	const workspace = $derived(page.data.workspace === true && !page.error);
 	// An error page has no crumbs of its own: a missing spawn reads "Spawns › Not found".
 	const crumbs = $derived(
 		page.error ? (page.status === 404 ? [{ label: 'Not found' }] : []) : (page.data.crumbs ?? [])
@@ -87,17 +89,22 @@
 		</header>
 
 		<!-- Phones keep clear of the notch, the rounded corners and the tab bar. Beside a list the
-		     page is narrower, so it keeps a smaller gutter and measure. -->
+		     page is narrower, so it keeps a smaller gutter and measure. A workspace goes edge to edge. -->
 		<div
 			class={[
-				'relative flex flex-1 flex-col pt-[max(1.5rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(5.5rem+env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] md:p-6',
-				section?.panel ? 'lg:p-8' : 'lg:px-10 lg:pt-8 lg:pb-12'
+				'relative flex flex-col',
+				workspace
+					? 'h-[calc(100svh-3.5rem-env(safe-area-inset-bottom))] flex-none pt-[env(safe-area-inset-top)] md:h-[calc(100svh-3rem)] md:pt-0'
+					: [
+							'flex-1 pt-[max(1.5rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(5.5rem+env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] md:p-6',
+							section?.panel ? 'lg:p-8' : 'lg:px-10 lg:pt-8 lg:pb-12'
+						]
 			]}
 		>
 			<div
 				class={[
 					'mx-auto flex w-full flex-1 flex-col transition-opacity ease-linear',
-					section?.panel ? 'max-w-5xl' : 'max-w-6xl',
+					workspace ? 'min-h-0' : section?.panel ? 'max-w-5xl' : 'max-w-6xl',
 					slow ? 'opacity-35 duration-150' : 'duration-100'
 				]}
 			>

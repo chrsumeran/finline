@@ -187,16 +187,20 @@ src/
     pedigree.ts        pedigree trees from spawns
     push.ts            web push on this device: support check, turn on, turn off
     format.ts          dates, times and ages in the user's time zone
+    tanks/             the tank planner: its pieces (catalog.ts), layouts, starting points, betta checks
+    tanks3d/           the planner's 3D view in three.js: the tank, a model of each piece, the editor
     theme.ts, today.ts, nav.ts, ids.ts, utils.ts
-    server/            analyze.ts (the Claude call), lineage.ts (pedigrees, carriers), photos.ts (signed URLs)
+    server/            analyze.ts (the Claude call), lineage.ts (pedigrees, carriers), photos.ts (signed URLs),
+                       tanks.ts (tank previews)
     hooks/             IsMobile, which the sidebar uses to switch to a sheet under 768px
     components/        app components: AppSidebar with FishPanel and SpawnPanel, TabBar, TagReview, …
     components/ui/     shadcn-svelte components
   routes/
     login/, auth/      sign-in
-    (app)/             signed-in pages: Home, fish/, spawns/, logs/, settings/
+    (app)/             signed-in pages: Home, fish/, spawns/, logs/, tanks/, settings/
     api/analyze/       tag suggestions for one photo
     api/push/          saves or forgets this device's push subscription
+    api/tanks/         saves a tank as the planner changes it, with a preview picture
 scripts/
   seed.mjs             sample data for a local account (`pnpm db:seed`)
   sample-photo.mjs     draws the sample photos from each fish's traits
@@ -230,7 +234,8 @@ Unit tests sit beside the modules they cover (`*.spec.ts`).
 - Navigation: phones get the bottom tab bar. From 768px, the sidebar follows shadcn's sidebar-09: a
   rail of section icons. From 1024px, Fish and Spawns add their list beside the pages (`FishPanel`,
   `SpawnPanel`); the header's toggle or Cmd/Ctrl+B hides it, and whether it's open is kept in the
-  `sidebar_state` cookie, read in `src/routes/+layout.server.ts`.
+  `sidebar_state` cookie, read in `src/routes/+layout.server.ts`. The tank planner fills the window
+  instead of scrolling: its page data sets `workspace: true`, and the layout drops its padding.
 - The fish and spawn lists are layout data (`fishList`, `spawnList`), shared by the list pages and
   the sidebar, and they don't reload when you move between fish. Form actions refresh them. Anything
   that changes fish, photos or spawns another way must refresh too (`goto(…, { refreshAll: true })`

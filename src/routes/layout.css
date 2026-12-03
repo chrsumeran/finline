@@ -311,6 +311,19 @@
 	.rise-in {
 		animation: rise-in 200ms var(--ease-enter) both;
 	}
+
+	/* A tank piece's picture, as in the planner's library: in the dark it sits on a soft light, so
+	   dark wood, lava rock and black filter foam don't sink into the tile. */
+	.piece-tile {
+		background-color: var(--muted);
+		@variant dark {
+			background-image: radial-gradient(
+				circle at 50% 45%,
+				color-mix(in oklab, var(--muted), white 14%),
+				var(--muted) 72%
+			);
+		}
+	}
 }
 
 @keyframes tint-new {
