@@ -31,7 +31,8 @@
 			for="{name}-{option.value}"
 			class="has-data-checked:border-primary has-data-checked:ring-1 has-data-checked:ring-primary dark:has-data-checked:border-primary"
 		>
-			<Field.Field class="min-h-11 items-center justify-center gap-1 px-2! text-center">
+			<!-- Fills the card, so a one-line label stays centered beside a neighbor that wraps. -->
+			<Field.Field class="min-h-11 flex-1 items-center justify-center gap-1 px-2! text-center">
 				<!-- The card shows the choice; the radio stays for keyboards and screen readers. -->
 				<RadioGroup.Item value={option.value} id="{name}-{option.value}" class="absolute sr-only" />
 				{#if option.icon}
