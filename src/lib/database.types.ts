@@ -63,6 +63,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"fish_shares": {
+                  Row: {
+                    "created_at": string,"fish_id": string,"token": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"fish_id": string,"token": string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"fish_id"?: string,"token"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "fish_shares_fish_id_fkey"
+      columns: ["fish_id"]
+isOneToOne: true
+      referencedRelation: "fish"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"photos": {
                   Row: {
                     "ai_model": string | null,"ai_tags": Json | null,"created_at": string,"fish_id": string,"id": string,"reviewed": boolean,"storage_path": string,"taken_at": string,"user_id": string
@@ -149,7 +169,12 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "is_shared_photo":
+{ Args: { "object_name": string }; Returns: boolean
+                           },
+"shared_fish":
+{ Args: { "share_token": string }; Returns: Json
+                           }
           }
           Enums: {
             [_ in never]: never

@@ -7,6 +7,7 @@
 	import ImagesIcon from 'phosphor-svelte/lib/ImagesIcon';
 	import PencilSimpleIcon from 'phosphor-svelte/lib/PencilSimpleIcon';
 	import CareLogList from '#lib/components/CareLogList.svelte';
+	import ShareFishDialog from '#lib/components/ShareFishDialog.svelte';
 	import SpawnList from '#lib/components/SpawnList.svelte';
 	import FishLoader from '#lib/components/FishLoader.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
@@ -56,6 +57,12 @@
 			<Button variant="outline" href="/fish/{fish.id}/edit" class="flex-1 sm:flex-none">
 				<PencilSimpleIcon aria-hidden="true" /> Edit
 			</Button>
+			<ShareFishDialog
+				name={fish.name}
+				token={data.shareToken}
+				error={form && 'shareError' in form ? form.shareError : undefined}
+				class="shrink-0"
+			/>
 			<Button href="/fish/{fish.id}/photos/new" class="flex-1 sm:flex-none">
 				<CameraIcon aria-hidden="true" /> Add photo
 			</Button>

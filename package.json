@@ -26,6 +26,7 @@
 	"devDependencies": {
 		"@fontsource-variable/geist": "^5.3.0",
 		"@fontsource-variable/geist-mono": "^5.3.0",
+		"@fontsource/geist": "^5.3.0",
 		"@sveltejs/adapter-auto": "^8.0.1",
 		"@sveltejs/kit": "^3.2.0",
 		"@sveltejs/vite-plugin-svelte": "^7.3.1",
@@ -43,11 +44,13 @@
 	"dependencies": {
 		"@anthropic-ai/sdk": "^1.15.0",
 		"@internationalized/date": "^3.12.0",
+		"@resvg/resvg-js": "^2.6.2",
 		"@supabase/ssr": "^0.12.7",
 		"@supabase/supabase-js": "^2.120.0",
 		"bits-ui": "^2.20.0",
 		"cn": "^0.5.2",
 		"phosphor-svelte": "^3.1.1",
+		"satori": "^0.64.3",
 		"tailwind-variants": "^4.1.0",
 		"three": "^0.187.0",
 		"zod": "^4.6.7"

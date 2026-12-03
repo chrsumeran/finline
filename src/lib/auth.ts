@@ -3,9 +3,9 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 /** The signed-in user, as verified from the session JWT. */
 export type AuthUser = { id: string; email: string | null };
 
-/** Routes that work without a session (sign-in and the email link handler). */
+/** Routes that work without a session: sign-in, the email link handler and share links. */
 export function isPublicPath(pathname: string): boolean {
-	return pathname === '/login' || pathname.startsWith('/auth/');
+	return pathname === '/login' || pathname.startsWith('/auth/') || pathname.startsWith('/s/');
 }
 
 /**

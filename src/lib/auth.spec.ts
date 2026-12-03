@@ -29,9 +29,12 @@ describe('safeRedirectPath', () => {
 });
 
 describe('isPublicPath', () => {
-	it('allows only the sign-in routes without a session', () => {
+	it('allows only the sign-in routes and share links without a session', () => {
 		expect(isPublicPath('/login')).toBe(true);
 		expect(isPublicPath('/auth/confirm')).toBe(true);
+		expect(isPublicPath('/s/abcdefghijklmnopqrstuv')).toBe(true);
+		expect(isPublicPath('/s/abcdefghijklmnopqrstuv/banner.png')).toBe(true);
+		expect(isPublicPath('/settings')).toBe(false);
 		expect(isPublicPath('/')).toBe(false);
 		expect(isPublicPath('/fish')).toBe(false);
 		expect(isPublicPath('/api/analyze')).toBe(false);

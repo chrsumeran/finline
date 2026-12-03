@@ -3,12 +3,13 @@ import { isUuid } from '#lib/ids.js';
 import { lineage, pedigree } from '#lib/pedigree.js';
 import { carriersToMark, loadLineage, markParentsAsCarriers } from '#lib/server/lineage.js';
 import { signPhotos } from '#lib/server/photos.js';
+import { newShareToken } from '#lib/share.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params, locals: { supabase } }) => {
 	if (!isUuid(params.id)) error(404, 'Fish not found');
 
-	const [fishResult, photosResult, logsResult, spawnsResult] = await Promise.all([
+	const [fishResult, photosResult, logsResult, spawnsResult, shareResult] = await Promise.all([
 		supabase.from('fish').select('*').eq('id', params.id).maybeSingle(),
 		supabase
 			.from('photos')
@@ -28,9 +29,11 @@ export const load: PageServerLoad = async ({ params, locals: { supabase } }) => 
 				'id, status, conditioning_on, spawned_on, hatched_on, free_swimming_on, growing_out_on, sire:fish!spawns_sire_id_fkey(name), dam:fish!spawns_dam_id_fkey(name)'
 			)
 			.or(`sire_id.eq.${params.id},dam_id.eq.${params.id}`)
-			.order('created_at', { ascending: false })
+			.order('created_at', { ascending: false }),
+		// Its share link, while it's shared.
+		supabase.from('fish_shares').select('token').eq('fish_id', params.id).maybeSingle()
 	]);
-	if (fishResult.error || photosResult.error || logsResult.error || spawnsResult.error) {
+	if (fishResult.error || photosResult.error || logsResult.error || spawnsResult.error || shareResult.error) {
 		error(500, 'Could not load this fish.');
 	}
 	const fish = fishResult.data;
@@ -59,6 +62,7 @@ export const load: PageServerLoad = async ({ params, locals: { supabase } }) => 
 		spawns: spawnsResult.data,
 		pedigree: family ? pedigree(fish.id, lineage(family.fish, family.spawns)) : undefined,
 		unmarkedParents: unmarkedParents.map(({ id, name }) => ({ id, name })),
+		shareToken: shareResult.data?.token ?? null,
 		crumbs: [{ label: fish.name }]
 	};
 };
@@ -71,5 +75,23 @@ export const actions = {
 			return fail(500, { carrierError: "The parents weren't marked. Try again." });
 		}
 		redirect(303, `/fish/${params.id}`);
+	},
+
+	/** Makes a share link for this fish. RLS lets only its owner do so. */
+	share: async ({ params, locals: { supabase } }) => {
+		if (!isUuid(params.id)) error(404, 'Fish not found');
+		const { error: insertError } = await supabase
+			.from('fish_shares')
+			.upsert({ fish_id: params.id, token: newShareToken() }, { onConflict: 'fish_id', ignoreDuplicates: true });
+		if (insertError) return fail(500, { shareError: "The link wasn't made. Try again." });
+		return { shared: true };
+	},
+
+	/** Turns the link off for good: sharing again makes a new one. */
+	unshare: async ({ params, locals: { supabase } }) => {
+		if (!isUuid(params.id)) error(404, 'Fish not found');
+		const { error: deleteError } = await supabase.from('fish_shares').delete().eq('fish_id', params.id);
+		if (deleteError) return fail(500, { shareError: "The link wasn't turned off. Try again." });
+		return { shared: false };
 	}
 } satisfies Actions;
