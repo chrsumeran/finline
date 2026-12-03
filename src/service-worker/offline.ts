@@ -1,5 +1,9 @@
-// Phosphor's simple fish (regular), Wi-Fi slash (bold) and clockwise arrow (bold), as the app draws them.
-const FISH = `<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M168,76a12,12,0,1,1-12-12A12,12,0,0,1,168,76Zm42,79.08c-15.08,20.84-37.53,34.88-66.7,41.74-20.08,4.72-43.54,6-70.12,3.93q2.4,17.82,6.72,37.54a8,8,0,0,1-6.1,9.52,7.81,7.81,0,0,1-1.72.19,8,8,0,0,1-7.81-6.29q-4.89-22.36-7.41-42.62-20.22-2.51-42.58-7.41a8,8,0,0,1,3.43-15.63q19.7,4.32,37.5,6.73c-2.09-26.56-.78-50,3.93-70.06C66,83.55,80.05,61.1,100.88,46,115,35.76,140.15,23.64,179.27,24c21.19.21,40.83,4.33,43.81,6.08a8,8,0,0,1,2.83,2.83c1.75,3,5.87,22.59,6.08,43.78C232.21,98.31,228.57,129.44,210,155.08Zm-23.76,2.8A112.07,112.07,0,0,1,98.12,69.74C75.64,94,66.7,132.47,71.36,184.6,123.51,189.28,162,180.35,186.25,157.88ZM212.44,43.56a175.75,175.75,0,0,0-39.22-3.51c-24.34.64-44.71,6.49-60.76,17.39a96,96,0,0,0,86.09,86.1c10.91-16,16.76-36.42,17.4-60.76A175.82,175.82,0,0,0,212.44,43.56Z"/></svg>`;
+// Finline's mark, as FinlineLogo.svelte draws it: the fish is a stencil over the tile. `id` names
+// its mask, which must differ for each logo on the page.
+const logo = (id: string) =>
+	`<svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><mask id="${id}"><g transform="translate(2.4 0)"><path d="M42,25.6 C38.5,19 31.5,14.6 23.5,14.4 Q23.6,25 27,32 C33,26.2 37.5,25 42,25.6 Z" fill="#fff"/><path d="M40.5,38.9 C37,46 31,50.5 23.5,50.6 Q23.6,39 27,32 C32,37.6 36,39 40.5,38.9 Z" fill="#fff"/><path d="M25.90,29.75 L18.01,13.57 Q15.53,16.60 11.93,18.11 Q10.72,21.83 7.90,24.54 Q8.13,28.45 6.50,32.00 Q8.13,35.55 7.90,39.46 Q10.72,42.17 11.93,45.89 Q15.53,47.40 18.01,50.43 L25.90,34.25 Z" fill="#fff" stroke="#000" stroke-width="1.5" stroke-linejoin="round" paint-order="stroke"/><path d="M18.62,28.73 L6.97,24.18" stroke="#000" stroke-width="1.5" stroke-linecap="round"/><path d="M18.62,35.27 L6.97,39.82" stroke="#000" stroke-width="1.5" stroke-linecap="round"/><path d="M45.6,36.3 C45.6,41.2 44,45.8 40.6,49.6 C41.8,45.2 42.4,41 42.2,37.3 Z" fill="#fff" stroke="#000" stroke-width="1.5" paint-order="stroke" stroke-linejoin="round"/><path d="M27,32 C30.5,24.6 41,23 50.2,27.6 C52.4,28.7 53.6,30.2 53.4,31.4 L51.6,31.9 L53.2,32.8 C52.8,34.6 51.2,35.6 49.6,36.3 C40.5,40.4 30.5,39.4 27,32 Z" fill="#fff" stroke="#000" stroke-width="1.5" paint-order="stroke" stroke-linejoin="round"/><path d="M33.6,25.4 Q30.6,20.6 27.2,17.6" stroke="#000" stroke-width="1.5" stroke-linecap="round" fill="none"/><path d="M33.6,38.6 Q30.6,43.4 27.2,46.4" stroke="#000" stroke-width="1.5" stroke-linecap="round" fill="none"/><path d="M43.4,27.3 Q41.6,31.6 43.6,36" stroke="#000" stroke-width="1.1" stroke-linecap="round" fill="none"/><circle cx="47.3" cy="30.1" r="1.85" fill="#000"/></g></mask><rect width="64" height="64" fill="currentColor" mask="url(#${id})"/></svg>`;
+
+// Phosphor's Wi-Fi slash (bold) and clockwise arrow (bold), as the app draws them.
 const WIFI_SLASH = `<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M216.88,207.93a12,12,0,1,1-17.76,16.14L147.78,167.6a56.06,56.06,0,0,0-52.71,7.1,12,12,0,0,1-14.14-19.4,79.35,79.35,0,0,1,41.92-15.12L103.51,118.9a104.18,104.18,0,0,0-40.06,19.55,12,12,0,0,1-14.9-18.81A128.46,128.46,0,0,1,85.61,99.21l-17.31-19a151.14,151.14,0,0,0-36.68,22.28A12,12,0,1,1,16.39,83.91a175.52,175.52,0,0,1,35-22.38L39.12,48.07A12,12,0,1,1,56.88,31.93ZM128,188a16,16,0,1,0,16,16A16,16,0,0,0,128,188Zm64.55-49.55a12,12,0,0,0,14.9-18.81A127.27,127.27,0,0,0,170,99.05a12,12,0,0,0-7.87,22.67A103.62,103.62,0,0,1,192.55,138.45Zm47.06-54.54A176.33,176.33,0,0,0,128,44c-3.94,0-7.93.13-11.86.39a12,12,0,1,0,1.59,24c3.4-.23,6.86-.34,10.27-.34a152.24,152.24,0,0,1,96.38,34.46,12,12,0,1,0,15.23-18.55Z"/></svg>`;
 const ARROW = `<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M244,56v48a12,12,0,0,1-12,12H184a12,12,0,1,1,0-24H201.1l-19-17.38c-.13-.12-.26-.24-.38-.37A76,76,0,1,0,127,204h1a75.53,75.53,0,0,0,52.15-20.72,12,12,0,0,1,16.49,17.45A99.45,99.45,0,0,1,128,228h-1.37A100,100,0,1,1,198.51,57.06L220,76.72V56a12,12,0,0,1,24,0Z"/></svg>`;
 
@@ -62,26 +66,18 @@ export function offlineHtml(font: string | undefined): string {
 		main { padding-left: 24px; padding-right: 24px; }
 	}
 	.brand { display: inline-flex; align-items: center; gap: 10px; font-size: 15px; line-height: 20px; font-weight: 600; }
-	/* The app's mark: a teal-to-deep-water tile, lit from the top left. */
-	.tile {
-		position: relative; display: grid; place-items: center; overflow: hidden; color: #fff;
-		background:
-			radial-gradient(85% 85% at 28% 12%, rgb(255 255 255 / 0.3), rgb(255 255 255 / 0) 70%),
-			linear-gradient(135deg, #23a9ab, #0b4a6f);
-		box-shadow: 0 1px 2px rgb(9 9 11 / 0.14), inset 0 0 0 1px rgb(255 255 255 / 0.1);
+	/* Finline's mark: white on teal, and in the dark teal on near-black. */
+	.logo { display: block; flex: none; border-radius: 22%; background: #00786f; color: #fff; }
+	@media (prefers-color-scheme: dark) {
+		.logo { background: #09090b; color: #2dd4bf; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1); }
 	}
-	.brand .tile { width: 28px; height: 28px; border-radius: 8px; }
-	.brand .tile svg { width: 16px; height: 16px; }
+	.brand .logo { width: 28px; height: 28px; }
 	.state {
 		width: 100%; max-width: 560px; display: flex; flex-direction: column; align-items: center;
 		text-align: center; padding-top: clamp(24px, 17svh, 200px);
 	}
 	.mark { position: relative; width: 72px; height: 72px; margin-bottom: 28px; }
-	.mark .tile { position: absolute; inset: 0; border-radius: 18px; }
-	.mark .tile svg { width: 36px; height: 36px; }
-	.mark i { position: absolute; border-radius: 999px; background: #fff; }
-	.mark .b1 { width: 5px; height: 5px; right: 14px; top: 13px; opacity: 0.45; }
-	.mark .b2 { width: 3px; height: 3px; right: 10px; top: 8px; opacity: 0.35; }
+	.mark .logo { width: 72px; height: 72px; }
 	.badge {
 		position: absolute; right: -9px; bottom: -9px; width: 30px; height: 30px; display: grid; place-items: center;
 		border-radius: 999px; background: var(--card); color: var(--ink-soft);
@@ -132,12 +128,12 @@ export function offlineHtml(font: string | undefined): string {
 </head>
 <body>
 <header>
-	<span class="brand"><span class="tile" aria-hidden="true">${FISH}</span>Betta Breeder</span>
+	<span class="brand">${logo('brand-fish')}Finline</span>
 </header>
 <main>
 	<div class="state">
 		<div class="mark" aria-hidden="true">
-			<span class="tile">${FISH}<i class="b1"></i><i class="b2"></i></span>
+			${logo('mark-fish')}
 			<span class="badge">${WIFI_SLASH}</span>
 		</div>
 		<h1>You’re offline</h1>

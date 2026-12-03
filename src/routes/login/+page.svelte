@@ -2,8 +2,8 @@
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { page } from '$app/state';
 	import { REGEXP_ONLY_DIGITS } from 'bits-ui';
-	import FishIcon from 'phosphor-svelte/lib/FishSimpleIcon';
 	import WarningCircleIcon from 'phosphor-svelte/lib/WarningCircleIcon';
+	import FinlineLogo from '#lib/components/FinlineLogo.svelte';
 	import FishLoader from '#lib/components/FishLoader.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -47,11 +47,9 @@
 	class="flex min-h-svh flex-col items-center justify-center gap-6 bg-muted pt-[max(1.5rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1.5rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] dark:bg-background"
 >
 	<div class="flex w-full max-w-sm flex-col gap-6">
-		<p class="flex items-center gap-2 self-center font-medium">
-			<span class="flex size-6 items-center justify-center rounded-md bg-primary text-primary-foreground">
-				<FishIcon weight="fill" class="size-4" aria-hidden="true" />
-			</span>
-			Betta Breeder
+		<p class="flex items-center gap-2.5 self-center font-semibold">
+			<FinlineLogo class="size-7" />
+			Finline
 		</p>
 
 		<Card.Root>

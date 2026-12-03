@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import FishIcon from 'phosphor-svelte/lib/FishSimpleIcon';
+	import FinlineLogo from './FinlineLogo.svelte';
 	import FishPanel from './FishPanel.svelte';
 	import NavUser from './NavUser.svelte';
 	import SpawnPanel from './SpawnPanel.svelte';
@@ -24,17 +24,13 @@
 					<Sidebar.MenuButton
 						size="lg"
 						class="md:h-8 md:p-0"
-						tooltipContent="Betta Breeder"
+						tooltipContent="Finline"
 						tooltipContentProps={{ hidden: false }}
 					>
 						{#snippet child({ props })}
 							<a href="/" {...props}>
-								<span
-									class="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground"
-								>
-									<FishIcon weight="fill" class="size-4.5!" aria-hidden="true" />
-								</span>
-								<span class="truncate font-semibold">Betta Breeder</span>
+								<FinlineLogo class="size-8" />
+								<span class="truncate font-semibold">Finline</span>
 							</a>
 						{/snippet}
 					</Sidebar.MenuButton>
