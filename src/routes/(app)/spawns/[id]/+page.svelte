@@ -8,6 +8,7 @@
 	import TrashIcon from 'phosphor-svelte/lib/TrashIcon';
 	import WarningCircleIcon from 'phosphor-svelte/lib/WarningCircleIcon';
 	import XCircleIcon from 'phosphor-svelte/lib/XCircleIcon';
+	import BettaPair3D from '#lib/components/BettaPair3D.svelte';
 	import OutcomeList from '#lib/components/OutcomeList.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import FishLoader from '#lib/components/FishLoader.svelte';
@@ -84,6 +85,8 @@
 
 <div class="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
 	<div class="flex min-w-0 flex-col gap-6">
+		<BettaPair3D sire={spawn.sire} dam={spawn.dam} class="aspect-[16/9] w-full rounded-xl" />
+
 		<Card.Root>
 			<Card.Header>
 				<Card.Title><h2>Stages</h2></Card.Title>

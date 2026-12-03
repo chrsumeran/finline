@@ -4,6 +4,7 @@
 	import PlusIcon from 'phosphor-svelte/lib/PlusIcon';
 	import WarningCircleIcon from 'phosphor-svelte/lib/WarningCircleIcon';
 	import WarningIcon from 'phosphor-svelte/lib/WarningIcon';
+	import BettaPair3D from '#lib/components/BettaPair3D.svelte';
 	import OutcomeList from '#lib/components/OutcomeList.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import FishLoader from '#lib/components/FishLoader.svelte';
@@ -126,6 +127,10 @@
 						</Field.Field>
 					</div>
 				</Field.Group>
+				{#if pair}
+					<!-- The pair as they'd meet, once both are picked. -->
+					<BettaPair3D sire={pair[0]} dam={pair[1]} class="mt-6 aspect-[16/9] w-full rounded-lg" />
+				{/if}
 			</Card.Content>
 		</Card.Root>
 

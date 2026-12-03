@@ -101,8 +101,19 @@ float bendAt(float x) {
 	return uSwim * reach * (0.05 * sin(1.6 * uTime - 2.1 * x) + 0.014 * sin(2.9 * uTime - 3.4 * x + 1.3));
 }
 
+// Curving along a turn, head and tail both bowing toward its middle.
+uniform float uCurve;
+float curveAt(float x) {
+	float along = clamp(x, -1.6, 1.2);
+	return 0.5 * uCurve * along * along;
+}
+
 float bendSlope(float x) {
 	return (bendAt(x + 0.005) - bendAt(x - 0.005)) * 100.0;
+}
+
+float curveSlope(float x) {
+	return (curveAt(x + 0.005) - curveAt(x - 0.005)) * 100.0;
 }
 `;
 
@@ -265,6 +276,7 @@ attribute vec3 aRoot;
 uniform float uFlutter;
 uniform float uPhase;
 uniform float uBendWeight;
+uniform float uCurveWeight;
 uniform float uRays;
 // How far the fins are folded, 0 spread to 1 closed, and how this fin folds: turning about its
 // root (uFoldC), fanning in (uFoldU), and pleating more as it closes (uPleat).
@@ -461,8 +473,8 @@ export function bodyShader(material: MeshPhysicalMaterial, uniforms: Uniforms) {
 			.replace(
 				'#include <beginnormal_vertex>',
 				/* glsl */ `
-				float bettaBend = bendAt(position.x);
-				float bettaSlope = bendSlope(position.x);
+				float bettaBend = bendAt(position.x) + curveAt(position.x);
+				float bettaSlope = bendSlope(position.x) + curveSlope(position.x);
 				vec3 objectNormal = normalize(vec3(normal.x - bettaSlope * normal.z, normal.y, normal.z));
 				vec3 bettaPosition = position + vec3(0.0, 0.0, bettaBend);
 								// The lower jaw swings down about the mouth's corners, and the upper lip lifts a little,
@@ -507,8 +519,8 @@ export function finShader(material: MeshPhysicalMaterial, uniforms: Uniforms) {
 				folded.xy = aRoot.xy + fold * (position.xy - aRoot.xy);
 				vec3 tanU = vec3(fold * aTanU.xy, aTanU.z);
 				vec3 tanV = vec3(fold * aTanV.xy, aTanV.z);
-				float bettaSlope = uBendWeight * bendSlope(position.x);
-				float bettaD = flap(aFin) + uBendWeight * bendAt(position.x);
+				float bettaSlope = uBendWeight * bendSlope(position.x) + uCurveWeight * curveSlope(position.x);
+				float bettaD = flap(aFin) + uBendWeight * bendAt(position.x) + uCurveWeight * curveAt(position.x);
 				const float e = 0.002;
 				float dU = (flap(aFin + vec2(e, 0.0)) - flap(aFin - vec2(e, 0.0))) / (2.0 * e) + bettaSlope * tanU.x;
 				float dV = (flap(aFin + vec2(0.0, e)) - flap(aFin - vec2(0.0, e))) / (2.0 * e) + bettaSlope * tanV.x;
