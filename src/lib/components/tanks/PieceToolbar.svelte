@@ -3,12 +3,14 @@
 	import ArrowCounterClockwiseIcon from 'phosphor-svelte/lib/ArrowCounterClockwiseIcon';
 	import ArrowsOutSimpleIcon from 'phosphor-svelte/lib/ArrowsOutSimpleIcon';
 	import CopyIcon from 'phosphor-svelte/lib/CopyIcon';
+	import DotsThreeIcon from 'phosphor-svelte/lib/DotsThreeIcon';
 	import InfoIcon from 'phosphor-svelte/lib/InfoIcon';
 	import ShuffleIcon from 'phosphor-svelte/lib/ShuffleIcon';
 	import TrashIcon from 'phosphor-svelte/lib/TrashIcon';
 	import type { Snippet } from 'svelte';
 	import PieceFacts from './PieceFacts.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import * as Kbd from '#lib/components/ui/kbd/index.js';
 	import * as Popover from '#lib/components/ui/popover/index.js';
 	import { Separator } from '#lib/components/ui/separator/index.js';
@@ -51,6 +53,11 @@
 	const glass = $derived(piece.surface === 'glass');
 	const percent = $derived(Math.round(item.size * 100));
 	const STEP = Math.PI / 12;
+
+	let about = $state(false);
+	/** On a phone the facts open from the More menu, so they show over its button. */
+	let aboutFromMenu = $state(false);
+	let more = $state<HTMLElement | null>(null);
 </script>
 
 {#snippet tip(label: string, keys: string[], trigger: Snippet<[Record<string, unknown>]>)}
@@ -127,32 +134,67 @@
 		</Popover.Content>
 	</Popover.Root>
 
+	<!-- On a phone these three fold into the More menu, so the bar fits the screen. -->
 	{#snippet reshape(props: Record<string, unknown>)}
-		<Button {...props} variant="ghost" size="icon-sm" aria-label="Another shape" onclick={onreshape}>
+		<Button {...props} variant="ghost" size="icon-sm" class="max-sm:hidden" aria-label="Another shape" onclick={onreshape}>
 			<ShuffleIcon aria-hidden="true" />
 		</Button>
 	{/snippet}
 	{@render tip('Another shape', ['S'], reshape)}
 
 	{#snippet duplicate(props: Record<string, unknown>)}
-		<Button {...props} variant="ghost" size="icon-sm" aria-label="Duplicate" onclick={onduplicate}>
+		<Button {...props} variant="ghost" size="icon-sm" class="max-sm:hidden" aria-label="Duplicate" onclick={onduplicate}>
 			<CopyIcon aria-hidden="true" />
 		</Button>
 	{/snippet}
 	{@render tip('Duplicate', [mod, 'D'], duplicate)}
 
-	<Popover.Root>
+	<Popover.Root bind:open={about} onOpenChange={(open) => !open && (aboutFromMenu = false)}>
 		<Popover.Trigger>
 			{#snippet child({ props })}
-				<Button {...props} variant="ghost" size="icon-sm" aria-label="About {piece.name}">
+				<Button {...props} variant="ghost" size="icon-sm" class="max-sm:hidden" aria-label="About {piece.name}">
 					<InfoIcon aria-hidden="true" />
 				</Button>
 			{/snippet}
 		</Popover.Trigger>
-		<Popover.Content class="w-80" side="top">
+		<Popover.Content
+			class="w-80 max-w-[calc(100vw-1rem)]"
+			side="top"
+			collisionPadding={8}
+			customAnchor={aboutFromMenu ? more : null}
+		>
 			<PieceFacts kind={item.kind} {restingOn} />
 		</Popover.Content>
 	</Popover.Root>
+
+	<DropdownMenu.Root>
+		<DropdownMenu.Trigger>
+			{#snippet child({ props })}
+				<Button {...props} bind:ref={more} variant="ghost" size="icon-sm" class="sm:hidden" aria-label="More">
+					<DotsThreeIcon aria-hidden="true" weight="bold" />
+				</Button>
+			{/snippet}
+		</DropdownMenu.Trigger>
+		<DropdownMenu.Content class="w-auto min-w-44" side="top" align="end">
+			<DropdownMenu.Item onSelect={onreshape}>
+				<ShuffleIcon aria-hidden="true" />
+				Another shape
+			</DropdownMenu.Item>
+			<DropdownMenu.Item onSelect={onduplicate}>
+				<CopyIcon aria-hidden="true" />
+				Duplicate
+			</DropdownMenu.Item>
+			<DropdownMenu.Item
+				onSelect={() => {
+					aboutFromMenu = true;
+					about = true;
+				}}
+			>
+				<InfoIcon aria-hidden="true" />
+				About {piece.name}
+			</DropdownMenu.Item>
+		</DropdownMenu.Content>
+	</DropdownMenu.Root>
 
 	<Separator orientation="vertical" class="mx-0.5 data-vertical:h-5 data-vertical:self-auto" />
 
