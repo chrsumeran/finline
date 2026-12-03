@@ -55,7 +55,21 @@ function createStage(
 	renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 	// Neutral keeps a red fish red, where filmic tone mapping washes it toward pink.
 	renderer.toneMapping = NeutralToneMapping;
+	try {
+		return setUpStage(canvas, renderer, options);
+	} catch (error) {
+		// Browsers only allow a few WebGL contexts at a time; don't hold on to this one.
+		renderer.dispose();
+		renderer.forceContextLoss();
+		throw error;
+	}
+}
 
+function setUpStage(
+	canvas: HTMLCanvasElement,
+	renderer: WebGLRenderer,
+	options: Parameters<typeof createStage>[1]
+): Stage {
 	// Soft studio light to reflect, a key light for shape and a cool rim from behind.
 	const scene = new Scene();
 	const pmrem = new PMREMGenerator(renderer);
