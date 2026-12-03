@@ -223,10 +223,10 @@ Unit tests sit beside the modules they cover (`*.spec.ts`).
   - Add one with `pnpm dlx shadcn-svelte@1.8.2 add <name> -y --no-deps-install`. Never run
     `shadcn-svelte init`, which rewrites `layout.css`. Check `package.json` afterwards: the CLI may
     pin an older `tailwind-variants`.
-  - The components are our code, so small changes are fine. Ours so far: buttons, text fields and
-    code slots grow to 44px on touch screens (`pointer-coarse:`), Apple's minimum tap size, and code
-    slots shrink again on phones too narrow for six. Icons inside the components carry
-    `aria-hidden="true"`, since Phosphor draws them as images.
+  - The components are our code, so small changes are fine. Ours so far: buttons, text fields,
+    selects and code slots grow to 44px on touch screens (`pointer-coarse:`), Apple's minimum tap
+    size, and code slots shrink again on phones too narrow for six. Icons inside the components
+    carry `aria-hidden="true"`, since Phosphor draws them as images.
 - Navigation: phones get the bottom tab bar. From 768px, the sidebar follows shadcn's sidebar-09: a
   rail of section icons. From 1024px, Fish and Spawns add their list beside the pages (`FishPanel`,
   `SpawnPanel`); the header's toggle or Cmd/Ctrl+B hides it, and whether it's open is kept in the
