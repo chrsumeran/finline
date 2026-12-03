@@ -44,15 +44,15 @@ const FISH = [
 	{ key: 'fry3', name: 'Ember × Nova 3', from: 'emberNova', sex: 'unknown', carries: ['double_tail'], added: -20 }
 ];
 
-/** One spawn at every stage. `growingOut` is the day it moved to growing out, for its reminder. */
+/** One spawn at every stage, with the day it reached each one. */
 const SPAWNS = [
-	{ key: 'atlasLuna', sire: 'atlas', dam: 'luna', status: 'done', added: -212, spawned: -205, hatched: -203, freeSwimming: -200, maleRemoved: -200, fryCount: 64, notes: 'Big nest under the floating leaf. Kept four, sold the rest at the club auction.' },
-	{ key: 'emberPearl', sire: 'ember', dam: 'pearl', status: 'failed', added: -130, spawned: -125, notes: "The eggs turned white by day two. Pearl wasn't ready." },
-	{ key: 'emberNova', sire: 'ember', dam: 'nova', status: 'growing_out', added: -66, spawned: -60, hatched: -58, freeSwimming: -55, maleRemoved: -55, growingOut: -45, fryCount: 38, notes: 'Grow-out tub, 50% water change every day.' },
-	{ key: 'siriusMarigold', sire: 'sirius', dam: 'marigold', status: 'free_swimming', added: -14, spawned: -9, hatched: -7, freeSwimming: -3, maleRemoved: -3, notes: 'Microworms and vinegar eels twice a day.' },
-	{ key: 'onyxLuna', sire: 'onyx', dam: 'luna', status: 'hatched', added: -8, spawned: -5, hatched: -3, notes: 'Onyx is guarding the nest well.' },
-	{ key: 'nishikiPearl', sire: 'nishiki', dam: 'pearl', status: 'spawned', added: -6, spawned: -2, notes: 'Second try for Pearl, with a calmer male.' },
-	{ key: 'orionIris', sire: 'orion', dam: 'iris', status: 'conditioning', added: -2, notes: 'Blackworms twice a day, jarred side by side.' },
+	{ key: 'atlasLuna', sire: 'atlas', dam: 'luna', status: 'done', added: -212, conditioning: -211, spawned: -205, hatched: -203, freeSwimming: -200, maleRemoved: -200, growingOut: -196, fryCount: 64, notes: 'Big nest under the floating leaf. Kept four, sold the rest at the club auction.' },
+	{ key: 'emberPearl', sire: 'ember', dam: 'pearl', status: 'failed', added: -130, conditioning: -129, spawned: -125, notes: "The eggs turned white by day two. Pearl wasn't ready." },
+	{ key: 'emberNova', sire: 'ember', dam: 'nova', status: 'growing_out', added: -66, conditioning: -65, spawned: -60, hatched: -58, freeSwimming: -55, maleRemoved: -55, growingOut: -45, fryCount: 38, notes: 'Grow-out tub, 50% water change every day.' },
+	{ key: 'siriusMarigold', sire: 'sirius', dam: 'marigold', status: 'free_swimming', added: -14, conditioning: -13, spawned: -9, hatched: -7, freeSwimming: -3, maleRemoved: -3, notes: 'Microworms and vinegar eels twice a day.' },
+	{ key: 'onyxLuna', sire: 'onyx', dam: 'luna', status: 'hatched', added: -8, conditioning: -7, spawned: -5, hatched: -3, notes: 'Onyx is guarding the nest well.' },
+	{ key: 'nishikiPearl', sire: 'nishiki', dam: 'pearl', status: 'spawned', added: -6, conditioning: -5, spawned: -2, notes: 'Second try for Pearl, with a calmer male.' },
+	{ key: 'orionIris', sire: 'orion', dam: 'iris', status: 'conditioning', added: -2, conditioning: -1, notes: 'Blackworms twice a day, jarred side by side.' },
 	{ key: 'onyxNova', sire: 'onyx', dam: 'nova', status: 'planned', added: -1, notes: 'After Onyx is done with the current fry.' }
 ];
 
@@ -202,9 +202,11 @@ await insert(
 		sire_id: fishIds[spawn.sire],
 		dam_id: fishIds[spawn.dam],
 		status: spawn.status,
+		conditioning_on: day(spawn.conditioning),
 		spawned_on: day(spawn.spawned),
 		hatched_on: day(spawn.hatched),
 		free_swimming_on: day(spawn.freeSwimming),
+		growing_out_on: day(spawn.growingOut),
 		male_removed_on: day(spawn.maleRemoved),
 		fry_count: spawn.fryCount ?? null,
 		notes: spawn.notes ?? null,

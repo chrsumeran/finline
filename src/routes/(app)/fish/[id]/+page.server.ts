@@ -25,7 +25,7 @@ export const load: PageServerLoad = async ({ params, locals: { supabase } }) => 
 		supabase
 			.from('spawns')
 			.select(
-				'id, status, spawned_on, hatched_on, free_swimming_on, sire:fish!spawns_sire_id_fkey(name), dam:fish!spawns_dam_id_fkey(name)'
+				'id, status, conditioning_on, spawned_on, hatched_on, free_swimming_on, growing_out_on, sire:fish!spawns_sire_id_fkey(name), dam:fish!spawns_dam_id_fkey(name)'
 			)
 			.or(`sire_id.eq.${params.id},dam_id.eq.${params.id}`)
 			.order('created_at', { ascending: false })

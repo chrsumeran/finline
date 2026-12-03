@@ -7,13 +7,22 @@ describe('spawnProgress', () => {
 	const spawn = {
 		status: 'conditioning',
 		created_at: '2026-11-30T18:00:00Z',
+		conditioning_on: null,
 		spawned_on: null,
 		hatched_on: null,
 		fry_count: null
 	};
 
-	it('says where each stage is', () => {
+	it('says how long a pair has been conditioning', () => {
+		expect(spawnProgress({ ...spawn, conditioning_on: today }, today, 'UTC')).toBe('Conditioning from today');
+		expect(spawnProgress({ ...spawn, conditioning_on: '2026-12-01' }, today, 'UTC')).toBe('Conditioning for 1 day');
+		expect(spawnProgress({ ...spawn, conditioning_on: '2026-11-27' }, today, 'UTC')).toBe('Conditioning for 5 days');
+		expect(spawnProgress({ ...spawn, conditioning_on: '2026-11-04' }, today, 'UTC')).toBe('Conditioning for 4 weeks');
+		// Without a day of its own, only the day the pair was planned.
 		expect(spawnProgress(spawn, today, 'UTC')).toBe('Planned Mon, Nov 30');
+	});
+
+	it('says where each stage is', () => {
 		expect(spawnProgress({ ...spawn, status: 'spawned', spawned_on: '2026-12-01' }, today, 'UTC')).toBe(
 			'Eggs laid yesterday'
 		);

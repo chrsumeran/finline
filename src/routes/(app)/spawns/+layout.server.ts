@@ -9,7 +9,7 @@ export const load: LayoutServerLoad = async ({ locals: { supabase } }) => {
 	const { data, error: loadError } = await supabase
 		.from('spawns')
 		.select(
-			'id, status, created_at, spawned_on, hatched_on, free_swimming_on, sire:fish!spawns_sire_id_fkey(name, photos(storage_path, taken_at)), dam:fish!spawns_dam_id_fkey(name, photos(storage_path, taken_at))'
+			'id, status, created_at, conditioning_on, spawned_on, hatched_on, free_swimming_on, growing_out_on, sire:fish!spawns_sire_id_fkey(name, photos(storage_path, taken_at)), dam:fish!spawns_dam_id_fkey(name, photos(storage_path, taken_at))'
 		)
 		.order('created_at', { ascending: false })
 		.order('taken_at', { referencedTable: 'sire.photos', ascending: false })

@@ -119,14 +119,14 @@ isOneToOne: false
                   ]
                 },"spawns": {
                   Row: {
-                    "created_at": string,"dam_id": string,"free_swimming_on": string | null,"fry_count": number | null,"hatched_on": string | null,"id": string,"male_removed_on": string | null,"notes": string | null,"sire_id": string,"spawned_on": string | null,"status": string,"user_id": string
+                    "conditioning_on": string | null,"created_at": string,"dam_id": string,"free_swimming_on": string | null,"fry_count": number | null,"growing_out_on": string | null,"hatched_on": string | null,"id": string,"male_removed_on": string | null,"notes": string | null,"sire_id": string,"spawned_on": string | null,"status": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"dam_id": string,"free_swimming_on"?: string | null,"fry_count"?: number | null,"hatched_on"?: string | null,"id"?: string,"male_removed_on"?: string | null,"notes"?: string | null,"sire_id": string,"spawned_on"?: string | null,"status"?: string,"user_id"?: string
+                    "conditioning_on"?: string | null,"created_at"?: string,"dam_id": string,"free_swimming_on"?: string | null,"fry_count"?: number | null,"growing_out_on"?: string | null,"hatched_on"?: string | null,"id"?: string,"male_removed_on"?: string | null,"notes"?: string | null,"sire_id": string,"spawned_on"?: string | null,"status"?: string,"user_id"?: string
                   }
                   Update: {
-                    "created_at"?: string,"dam_id"?: string,"free_swimming_on"?: string | null,"fry_count"?: number | null,"hatched_on"?: string | null,"id"?: string,"male_removed_on"?: string | null,"notes"?: string | null,"sire_id"?: string,"spawned_on"?: string | null,"status"?: string,"user_id"?: string
+                    "conditioning_on"?: string | null,"created_at"?: string,"dam_id"?: string,"free_swimming_on"?: string | null,"fry_count"?: number | null,"growing_out_on"?: string | null,"hatched_on"?: string | null,"id"?: string,"male_removed_on"?: string | null,"notes"?: string | null,"sire_id"?: string,"spawned_on"?: string | null,"status"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {

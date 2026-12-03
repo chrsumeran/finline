@@ -23,7 +23,7 @@ export const load: PageServerLoad = async ({ locals: { supabase, timeZone } }) =
 		supabase
 			.from('spawns')
 			.select(
-				'id, status, created_at, spawned_on, hatched_on, fry_count, sire:fish!spawns_sire_id_fkey(name, photos(storage_path, taken_at)), dam:fish!spawns_dam_id_fkey(name, photos(storage_path, taken_at))'
+				'id, status, created_at, conditioning_on, spawned_on, hatched_on, fry_count, sire:fish!spawns_sire_id_fkey(name, photos(storage_path, taken_at)), dam:fish!spawns_dam_id_fkey(name, photos(storage_path, taken_at))'
 			)
 			.in('status', [...IN_PROGRESS])
 			.order('created_at', { ascending: false })

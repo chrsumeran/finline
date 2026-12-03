@@ -51,7 +51,7 @@ type Client = SupabaseClient<Database>;
 async function currentSpawn(supabase: Client, id: string) {
 	const { data, error: loadError } = await supabase
 		.from('spawns')
-		.select('status, spawned_on, hatched_on, free_swimming_on')
+		.select('status, conditioning_on, spawned_on, hatched_on, free_swimming_on, growing_out_on')
 		.eq('id', id)
 		.maybeSingle();
 	if (loadError) error(500, 'Could not load this spawn.');
@@ -93,8 +93,9 @@ export const actions = {
 
 		const update: TablesUpdate<'spawns'> = { status: next.value };
 		if (next.date) {
-			const day = formData.get('day');
 			const today = dayKey(new Date(), timeZone);
+			// A step sent without a day, like Start conditioning on the Spawns page, is taken today.
+			const day = formData.get('day') ?? today;
 			const result = stageDaySchema(today, earliestDay(spawn, next.date)).safeParse(day);
 			if (!result.success) {
 				return fail(400, { dayError: result.error.issues[0].message, day: typeof day === 'string' ? day : '' });

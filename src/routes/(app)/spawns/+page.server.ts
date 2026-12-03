@@ -34,18 +34,20 @@ export const load: PageServerLoad = async ({ parent, locals: { supabase, timeZon
 	const inProgress = spawns
 		.filter((spawn) => isInProgress(spawn.status))
 		.sort((a, b) => stageIndex(a.status) - stageIndex(b.status) || b.created_at.localeCompare(a.created_at))
-		.map(({ id, name, photos, status, created_at, spawned_on, hatched_on, free_swimming_on, fry_count, reminders }) => ({
-			id,
-			name,
-			photos,
-			status,
-			created_at,
-			spawned_on,
-			hatched_on,
-			free_swimming_on,
-			fry_count,
+		.map((spawn) => ({
+			id: spawn.id,
+			name: spawn.name,
+			photos: spawn.photos,
+			status: spawn.status,
+			created_at: spawn.created_at,
+			conditioning_on: spawn.conditioning_on,
+			spawned_on: spawn.spawned_on,
+			hatched_on: spawn.hatched_on,
+			free_swimming_on: spawn.free_swimming_on,
+			growing_out_on: spawn.growing_out_on,
+			fry_count: spawn.fry_count,
 			// Open reminders whenever they're due, for what's next; done ones only where the timeline shows them.
-			reminders: reminders.filter((reminder) => !reminder.done_at || shown(reminder.due_at))
+			reminders: spawn.reminders.filter((reminder) => !reminder.done_at || shown(reminder.due_at))
 		}));
 
 	// A parent with a spawn on can't start another one yet.

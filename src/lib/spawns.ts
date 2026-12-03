@@ -7,26 +7,24 @@ export type Spawn = Tables<'spawns'>;
 /** The pair's latest photos, sire first. Either may be missing. */
 export type PairPhotos = [string | undefined, string | undefined];
 
+/** The day each stage began, from conditioning to growing out. */
+type DateColumn = 'conditioning_on' | 'spawned_on' | 'hatched_on' | 'free_swimming_on' | 'growing_out_on';
+
 /** A spawn in the list beside the Spawns pages: its pair, their photos, its stage and dates. */
-export type SpawnListItem = Pick<
-	Spawn,
-	'id' | 'status' | 'created_at' | 'spawned_on' | 'hatched_on' | 'free_swimming_on'
-> & {
+export type SpawnListItem = Pick<Spawn, 'id' | 'status' | 'created_at' | DateColumn> & {
 	sire: { name: string } | null;
 	dam: { name: string } | null;
 	photos: PairPhotos;
 };
 
-type DateColumn = 'spawned_on' | 'hatched_on' | 'free_swimming_on';
-
 /** The stages a spawn moves through in order, the button that moves it on, and the date each stage records. */
 export const STAGES = [
 	{ value: 'planned', label: 'Planned', action: 'Plan', date: null },
-	{ value: 'conditioning', label: 'Conditioning', action: 'Start conditioning', date: null },
+	{ value: 'conditioning', label: 'Conditioning', action: 'Start conditioning', date: 'conditioning_on' },
 	{ value: 'spawned', label: 'Spawned', action: 'Mark as spawned', date: 'spawned_on' },
 	{ value: 'hatched', label: 'Hatched', action: 'Mark as hatched', date: 'hatched_on' },
 	{ value: 'free_swimming', label: 'Free-swimming', action: 'Mark as free-swimming', date: 'free_swimming_on' },
-	{ value: 'growing_out', label: 'Growing out', action: 'Start growing out', date: null },
+	{ value: 'growing_out', label: 'Growing out', action: 'Start growing out', date: 'growing_out_on' },
 	{ value: 'done', label: 'Done', action: 'Mark as done', date: null }
 ] as const satisfies readonly { value: string; label: string; action: string; date: DateColumn | null }[];
 
@@ -39,13 +37,21 @@ export const IN_PROGRESS = ['conditioning', 'spawned', 'hatched', 'free_swimming
 /** From hatching on, a spawn has fry that can be added as fish. */
 export const HAS_FRY = ['hatched', 'free_swimming', 'growing_out', 'done'] as const;
 
-const DATE_COLUMNS = ['spawned_on', 'hatched_on', 'free_swimming_on'] as const satisfies readonly DateColumn[];
+const DATE_COLUMNS = [
+	'conditioning_on',
+	'spawned_on',
+	'hatched_on',
+	'free_swimming_on',
+	'growing_out_on'
+] as const satisfies readonly DateColumn[];
 
 /** What the date field asks for, for the stages that record a day. */
 export const DATE_LABELS: Record<DateColumn, string> = {
+	conditioning_on: 'Conditioning from',
 	spawned_on: 'Spawned on',
 	hatched_on: 'Hatched on',
-	free_swimming_on: 'Free-swimming on'
+	free_swimming_on: 'Free-swimming on',
+	growing_out_on: 'Growing out from'
 };
 
 export function stageIndex(status: string): number {
@@ -108,28 +114,30 @@ export function nextFryNumber(names: string[], prefix: string): number {
 	return highest + 1;
 }
 
-/** The date that says the most about where a spawn is: "Hatched Dec 4, 2026". */
-export function keyDate(spawn: Pick<Spawn, 'spawned_on' | 'hatched_on' | 'free_swimming_on'>): string | undefined {
-	if (spawn.free_swimming_on) return `Free-swimming ${formatDay(spawn.free_swimming_on)}`;
-	if (spawn.hatched_on) return `Hatched ${formatDay(spawn.hatched_on)}`;
-	if (spawn.spawned_on) return `Spawned ${formatDay(spawn.spawned_on)}`;
+/** The last stage a spawn recorded a day for, and that day. */
+function latestStageDay(spawn: Pick<Spawn, DateColumn>): { label: string; day: string } | undefined {
+	for (let index = STAGES.length - 1; index >= 0; index--) {
+		const { label, date } = STAGES[index];
+		const day = date && spawn[date];
+		if (day) return { label, day };
+	}
 	return undefined;
+}
+
+/** The date that says the most about where a spawn is: "Hatched Dec 4, 2026". */
+export function keyDate(spawn: Pick<Spawn, DateColumn>): string | undefined {
+	const latest = latestStageDay(spawn);
+	return latest && `${latest.label} ${formatDay(latest.day)}`;
 }
 
 /**
  * The latest day a spawn recorded, or the day it was added: "Hatched Sun, Nov 29",
  * "Spawned yesterday", "Added Tue, Dec 1".
  */
-export function spawnDateLine(
-	spawn: Pick<Spawn, 'created_at' | 'spawned_on' | 'hatched_on' | 'free_swimming_on'>,
-	today: string,
-	timeZone: string
-): string {
+export function spawnDateLine(spawn: Pick<Spawn, 'created_at' | DateColumn>, today: string, timeZone: string): string {
+	const latest = latestStageDay(spawn);
 	const day = (value: string) => inSentence(relativeDay(value, today));
-	if (spawn.free_swimming_on) return `Free-swimming ${day(spawn.free_swimming_on)}`;
-	if (spawn.hatched_on) return `Hatched ${day(spawn.hatched_on)}`;
-	if (spawn.spawned_on) return `Spawned ${day(spawn.spawned_on)}`;
-	return `Added ${day(dayKey(spawn.created_at, timeZone))}`;
+	return latest ? `${latest.label} ${day(latest.day)}` : `Added ${day(dayKey(spawn.created_at, timeZone))}`;
 }
 
 /** "Added Tue, Dec 1 · waiting on Onyx": when a planned pair was added, and which of them still has a spawn on. */
@@ -143,7 +151,7 @@ export function plannedLine(created: string, busy: string[], today: string, time
  * it got to and the first line of its notes: "Spawned Thu, Jul 30 · The eggs turned white."
  */
 export function finishedLine(
-	spawn: Pick<Spawn, 'status' | 'created_at' | 'spawned_on' | 'hatched_on' | 'fry_count' | 'notes'>,
+	spawn: Pick<Spawn, 'status' | 'created_at' | 'conditioning_on' | 'spawned_on' | 'hatched_on' | 'fry_count' | 'notes'>,
 	fish: { kept: number; total: number },
 	today: string,
 	timeZone: string
@@ -152,7 +160,8 @@ export function finishedLine(
 	const added = `added ${day(dayKey(spawn.created_at, timeZone))}`;
 	const parts: string[] = [];
 	if (spawn.status === 'failed') {
-		parts.push(spawn.spawned_on ? `spawned ${day(spawn.spawned_on)}` : added);
+		if (spawn.spawned_on) parts.push(`spawned ${day(spawn.spawned_on)}`);
+		else parts.push(spawn.conditioning_on ? `started conditioning ${day(spawn.conditioning_on)}` : added);
 		const note = spawn.notes?.trim().split('\n')[0].trim();
 		if (note) parts.push(note);
 	} else {

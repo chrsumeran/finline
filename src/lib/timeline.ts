@@ -20,6 +20,9 @@ import { IN_PROGRESS, nextStage, previousStage, STAGES, stageIndex, stageLabel }
 export const TIMELINE_DAYS_BEFORE = 14;
 export const TIMELINE_DAYS = 2 * TIMELINE_DAYS_BEFORE + 1;
 
+/** The stages a reminder checks for, such as Check for hatching. A row offers the step once its check is due. */
+const CHECKED_STAGES: readonly string[] = ['hatched', 'free_swimming'];
+
 export type TimelineReminder = { id: string; title: string; due_at: string; done_at: string | null };
 
 /** A spawn in progress, with what the timeline is drawn from. */
@@ -27,9 +30,11 @@ export type TimelineSpawn = {
 	id: string;
 	status: string;
 	created_at: string;
+	conditioning_on: string | null;
 	spawned_on: string | null;
 	hatched_on: string | null;
 	free_swimming_on: string | null;
+	growing_out_on: string | null;
 	fry_count: number | null;
 	/** Its open reminders, and the done ones that fall in the weeks shown. */
 	reminders: TimelineReminder[];
@@ -134,13 +139,16 @@ export function timelineRow(spawn: TimelineSpawn, window: TimelineWindow, clock:
 	const added = dayKey(spawn.created_at, timeZone);
 
 	// Each stage runs from the day it was recorded to the next one's, and the last to now.
-	// Conditioning and growing out keep no day of their own: conditioning runs from the day the
-	// pair was added, and growing out carries on from the last day recorded.
+	// Spawns that began conditioning or growing out before those stages kept a day have none for
+	// them: then conditioning runs from the day the pair was added, and growing out carries on
+	// from the last day recorded.
 	const starts: { stage: string; day: string }[] = [];
-	if (spawn.status === 'conditioning') starts.push({ stage: 'conditioning', day: added });
+	if (spawn.conditioning_on) starts.push({ stage: 'conditioning', day: spawn.conditioning_on });
+	else if (spawn.status === 'conditioning') starts.push({ stage: 'conditioning', day: added });
 	if (spawn.spawned_on) starts.push({ stage: 'spawned', day: spawn.spawned_on });
 	if (spawn.hatched_on) starts.push({ stage: 'hatched', day: spawn.hatched_on });
 	if (spawn.free_swimming_on) starts.push({ stage: 'free_swimming', day: spawn.free_swimming_on });
+	if (spawn.growing_out_on) starts.push({ stage: 'growing_out', day: spawn.growing_out_on });
 	const last = starts.at(-1);
 	if (last) last.stage = spawn.status;
 
@@ -154,9 +162,10 @@ export function timelineRow(spawn: TimelineSpawn, window: TimelineWindow, clock:
 
 		let detail: string;
 		if (following) detail = `${relativeDay(start.day, today)} – ${relativeDay(following.day, today)}`;
-		else if (start.stage === 'conditioning') detail = `Added ${day(start.day)}`;
-		else if (start.stage === 'growing_out' && spawn.hatched_on) detail = `Fry hatched ${day(spawn.hatched_on)}`;
-		else detail = start.day === today ? 'Today' : `Since ${day(start.day)}`;
+		else if (start.stage === 'conditioning' && !spawn.conditioning_on) detail = `Added ${day(start.day)}`;
+		else if (start.stage === 'growing_out' && !spawn.growing_out_on && spawn.hatched_on) {
+			detail = `Fry hatched ${day(spawn.hatched_on)}`;
+		} else detail = start.day === today ? 'Today' : `Since ${day(start.day)}`;
 
 		return [
 			{
@@ -203,7 +212,9 @@ export function timelineRow(spawn: TimelineSpawn, window: TimelineWindow, clock:
 	);
 	const following = nextStage(spawn.status);
 	const advance =
-		checkDue && following?.date ? { to: following.value, label: `Mark ${following.label.toLowerCase()}` } : undefined;
+		checkDue && following && CHECKED_STAGES.includes(following.value)
+			? { to: following.value, label: `Mark ${following.label.toLowerCase()}` }
+			: undefined;
 
 	return {
 		id: spawn.id,
@@ -219,7 +230,10 @@ export function timelineRow(spawn: TimelineSpawn, window: TimelineWindow, clock:
 }
 
 function stageNote(spawn: TimelineSpawn, added: string, today: string): string {
-	if (spawn.status === 'conditioning') return `added ${recentDay(added, today)}`;
+	if (spawn.status === 'conditioning') {
+		if (!spawn.conditioning_on) return `added ${recentDay(added, today)}`;
+		return spawn.conditioning_on === today ? 'from today' : `for ${span(spawn.conditioning_on, today)}`;
+	}
 	if (spawn.status === 'spawned') {
 		if (!spawn.spawned_on) return '';
 		return spawn.spawned_on === today ? 'laid today' : `eggs ${span(spawn.spawned_on, today)}`;
@@ -232,12 +246,17 @@ function stageNote(spawn: TimelineSpawn, added: string, today: string): string {
 }
 
 function history(spawn: TimelineSpawn, added: string, day: (value: string) => string): string {
-	if (spawn.status === 'conditioning') return `Conditioning, added ${day(added)}.`;
+	if (spawn.status === 'conditioning') {
+		return spawn.conditioning_on ? `Conditioning since ${day(spawn.conditioning_on)}.` : `Conditioning, added ${day(added)}.`;
+	}
 	if (spawn.status === 'growing_out') {
-		const fry = spawn.fry_count !== null ? `, ${spawn.fry_count} fry` : '';
-		return `Growing out${fry}${spawn.hatched_on ? ` hatched ${day(spawn.hatched_on)}` : ''}.`;
+		const since = spawn.growing_out_on ? ` since ${day(spawn.growing_out_on)}` : '';
+		const fry = spawn.fry_count !== null ? `${spawn.fry_count} fry` : 'Fry';
+		const brood = spawn.hatched_on ? ` ${fry} hatched ${day(spawn.hatched_on)}.` : spawn.fry_count !== null ? ` ${fry}.` : '';
+		return `Growing out${since}.${brood}`;
 	}
 	const parts = [
+		spawn.conditioning_on && `conditioning from ${day(spawn.conditioning_on)}`,
 		spawn.spawned_on && `spawned ${day(spawn.spawned_on)}`,
 		spawn.hatched_on && `hatched ${day(spawn.hatched_on)}`,
 		spawn.free_swimming_on && `free-swimming since ${day(spawn.free_swimming_on)}`

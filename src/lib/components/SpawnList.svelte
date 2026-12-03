@@ -7,9 +7,11 @@
 	type SpawnSummary = {
 		id: string;
 		status: string;
+		conditioning_on: string | null;
 		spawned_on: string | null;
 		hatched_on: string | null;
 		free_swimming_on: string | null;
+		growing_out_on: string | null;
 		sire: { name: string } | null;
 		dam: { name: string } | null;
 	};

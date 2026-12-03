@@ -22,11 +22,15 @@ export type HomeReminder = ReminderTiming & {
 	spawn?: Omit<HomeSpawn, 'status'>;
 };
 
-/** Where a spawn in progress is, in a few words: "Eggs laid Mon, Nov 30", "Fry 7 days old", "38 fry, 8 weeks old". */
+/**
+ * Where a spawn in progress is, in a few words: "Conditioning for 5 days", "Eggs laid Mon, Nov 30",
+ * "Fry 7 days old", "38 fry, 8 weeks old".
+ */
 export function spawnProgress(
 	spawn: {
 		status: string;
 		created_at: string;
+		conditioning_on: string | null;
 		spawned_on: string | null;
 		hatched_on: string | null;
 		fry_count: number | null;
@@ -35,8 +39,11 @@ export function spawnProgress(
 	timeZone: string
 ): string | undefined {
 	if (spawn.status === 'conditioning') {
-		// The database keeps the day the pair was planned, not the day conditioning began.
-		return `Planned ${inSentence(relativeDay(dayKey(spawn.created_at, timeZone), today))}`;
+		// A pair that began conditioning before it kept a day only has the day it was planned.
+		if (!spawn.conditioning_on) return `Planned ${inSentence(relativeDay(dayKey(spawn.created_at, timeZone), today))}`;
+		const days = daysBetween(spawn.conditioning_on, today);
+		if (days <= 0) return 'Conditioning from today';
+		return `Conditioning for ${days === 1 ? '1 day' : days < 14 ? `${days} days` : `${Math.floor(days / 7)} weeks`}`;
 	}
 	if (spawn.status === 'spawned') {
 		return spawn.spawned_on ? `Eggs laid ${inSentence(relativeDay(spawn.spawned_on, today))}` : undefined;

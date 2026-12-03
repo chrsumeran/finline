@@ -26,11 +26,13 @@ describe('stages', () => {
 		expect(nextStage('failed')).toBeUndefined();
 	});
 
-	it('records a date only where the spawn has a column for it', () => {
+	it('records the day each stage began, from conditioning to growing out', () => {
+		expect(nextStage('planned')?.date).toBe('conditioning_on');
 		expect(nextStage('conditioning')?.date).toBe('spawned_on');
 		expect(nextStage('spawned')?.date).toBe('hatched_on');
 		expect(nextStage('hatched')?.date).toBe('free_swimming_on');
-		expect(nextStage('free_swimming')?.date).toBeNull();
+		expect(nextStage('free_swimming')?.date).toBe('growing_out_on');
+		expect(nextStage('growing_out')?.date).toBeNull();
 	});
 
 	it('steps back one stage, but not from planned or failed', () => {
@@ -50,9 +52,18 @@ it('names a pair sire first', () => {
 });
 
 it('keeps stage days in order', () => {
-	const spawn = { spawned_on: '2026-12-01', hatched_on: '2026-12-03', free_swimming_on: null };
-	expect(earliestDay(spawn, 'spawned_on')).toBeUndefined();
+	const spawn = {
+		conditioning_on: '2026-11-25',
+		spawned_on: '2026-12-01',
+		hatched_on: '2026-12-03',
+		free_swimming_on: null,
+		growing_out_on: null
+	};
+	expect(earliestDay(spawn, 'conditioning_on')).toBeUndefined();
+	expect(earliestDay(spawn, 'spawned_on')).toBe('2026-11-25');
+	expect(earliestDay({ ...spawn, conditioning_on: null }, 'spawned_on')).toBeUndefined();
 	expect(earliestDay(spawn, 'free_swimming_on')).toBe('2026-12-03');
+	expect(earliestDay(spawn, 'growing_out_on')).toBe('2026-12-03');
 	const schema = stageDaySchema('2026-12-10', earliestDay(spawn, 'free_swimming_on'));
 	expect(schema.safeParse('2026-12-03').success).toBe(true);
 	expect(schema.safeParse('2026-12-02').error?.issues[0].message).toBe('Pick Dec 3, 2026 or later.');
@@ -73,8 +84,13 @@ it('numbers new fry after the ones already named', () => {
 });
 
 it('picks the latest stage date', () => {
-	expect(keyDate({ spawned_on: '2026-12-01', hatched_on: '2026-12-03', free_swimming_on: null })).toBe('Hatched Dec 3, 2026');
-	expect(keyDate({ spawned_on: null, hatched_on: null, free_swimming_on: null })).toBeUndefined();
+	const none = { conditioning_on: null, spawned_on: null, hatched_on: null, free_swimming_on: null, growing_out_on: null };
+	expect(keyDate({ ...none, spawned_on: '2026-12-01', hatched_on: '2026-12-03' })).toBe('Hatched Dec 3, 2026');
+	expect(keyDate({ ...none, conditioning_on: '2026-11-28' })).toBe('Conditioning Nov 28, 2026');
+	expect(keyDate({ ...none, free_swimming_on: '2026-10-08', growing_out_on: '2026-10-18' })).toBe(
+		'Growing out Oct 18, 2026'
+	);
+	expect(keyDate(none)).toBeUndefined();
 });
 
 describe('forms', () => {
@@ -117,25 +133,24 @@ describe('spawn lines', () => {
 	const spawn = {
 		status: 'done',
 		created_at: '2026-04-20T18:00:00Z',
+		conditioning_on: null,
 		spawned_on: '2026-05-10',
 		hatched_on: '2026-05-13',
 		free_swimming_on: '2026-05-16',
+		growing_out_on: null,
 		fry_count: 64,
 		notes: null
 	};
 
 	it('dates a spawn by the last day it recorded, or the day it was added', () => {
 		expect(spawnDateLine(spawn, today, 'UTC')).toBe('Free-swimming Sat, May 16');
+		expect(spawnDateLine({ ...spawn, growing_out_on: '2026-05-23' }, today, 'UTC')).toBe('Growing out Sat, May 23');
 		expect(spawnDateLine({ ...spawn, free_swimming_on: null, hatched_on: '2026-12-01' }, today, 'UTC')).toBe(
 			'Hatched yesterday'
 		);
-		expect(
-			spawnDateLine(
-				{ ...spawn, created_at: '2026-12-01T09:00:00Z', spawned_on: null, hatched_on: null, free_swimming_on: null },
-				today,
-				'UTC'
-			)
-		).toBe('Added yesterday');
+		const planned = { ...spawn, created_at: '2026-12-01T09:00:00Z', spawned_on: null, hatched_on: null, free_swimming_on: null };
+		expect(spawnDateLine({ ...planned, conditioning_on: today }, today, 'UTC')).toBe('Conditioning today');
+		expect(spawnDateLine(planned, today, 'UTC')).toBe('Added yesterday');
 	});
 
 	it('says which of a planned pair still has a spawn on', () => {
@@ -156,8 +171,10 @@ describe('spawn lines', () => {
 				'UTC'
 			)
 		).toBe('Spawned Thu, Jul 30 · The eggs turned white.');
-		expect(
-			finishedLine({ ...spawn, status: 'failed', spawned_on: null, notes: null }, { kept: 0, total: 0 }, today, 'UTC')
-		).toBe('Added Mon, Apr 20');
+		const unspawned = { ...spawn, status: 'failed', spawned_on: null, notes: 'She never built a nest.' };
+		expect(finishedLine({ ...unspawned, conditioning_on: '2026-04-22' }, { kept: 0, total: 0 }, today, 'UTC')).toBe(
+			'Started conditioning Wed, Apr 22 · She never built a nest.'
+		);
+		expect(finishedLine({ ...unspawned, notes: null }, { kept: 0, total: 0 }, today, 'UTC')).toBe('Added Mon, Apr 20');
 	});
 });
