@@ -4,6 +4,7 @@
 	import ArrowRightIcon from 'phosphor-svelte/lib/ArrowRightIcon';
 	import EggIcon from 'phosphor-svelte/lib/EggIcon';
 	import FishIcon from 'phosphor-svelte/lib/FishSimpleIcon';
+	import GearSixIcon from 'phosphor-svelte/lib/GearSixIcon';
 	import PlusIcon from 'phosphor-svelte/lib/PlusIcon';
 	import CareKindChip from '#lib/components/CareKindChip.svelte';
 	import FishPhoto from '#lib/components/FishPhoto.svelte';
@@ -42,6 +43,17 @@
 		return bySpawn;
 	});
 </script>
+
+<!-- Phones: Settings opens from here, as the tab bar has Tanks in its place. -->
+<Button
+	href="/settings"
+	variant="ghost"
+	size="icon"
+	aria-label="Settings"
+	class="absolute top-[calc(max(1.5rem,env(safe-area-inset-top))-0.625rem)] right-[max(0.375rem,env(safe-area-inset-right))] text-muted-foreground md:hidden"
+>
+	<GearSixIcon class="size-6" aria-hidden="true" />
+</Button>
 
 <PageHeader title={day.greeting} eyebrow={day.date} documentTitle="Home">
 	{#snippet action()}

@@ -231,11 +231,12 @@ Unit tests sit beside the modules they cover (`*.spec.ts`).
     selects and code slots grow to 44px on touch screens (`pointer-coarse:`), Apple's minimum tap
     size, and code slots shrink again on phones too narrow for six. Icons inside the components
     carry `aria-hidden="true"`, since Phosphor draws them as images.
-- Navigation: phones get the bottom tab bar. From 768px, the sidebar follows shadcn's sidebar-09: a
-  rail of section icons. From 1024px, Fish and Spawns add their list beside the pages (`FishPanel`,
-  `SpawnPanel`); the header's toggle or Cmd/Ctrl+B hides it, and whether it's open is kept in the
-  `sidebar_state` cookie, read in `src/routes/+layout.server.ts`. The tank planner fills the window
-  instead of scrolling: its page data sets `workspace: true`, and the layout drops its padding.
+- Navigation: phones get the bottom tab bar (Home, Fish, Spawns, Logs, Tanks), and Settings opens
+  from a button on Home. From 768px, the sidebar follows shadcn's sidebar-09: a rail of section
+  icons. From 1024px, Fish and Spawns add their list beside the pages (`FishPanel`, `SpawnPanel`);
+  the header's toggle or Cmd/Ctrl+B hides it, and whether it's open is kept in the `sidebar_state`
+  cookie, read in `src/routes/+layout.server.ts`. The tank planner fills the window instead of
+  scrolling: its page data sets `workspace: true`, and the layout drops its padding.
 - The fish and spawn lists are layout data (`fishList`, `spawnList`), shared by the list pages and
   the sidebar, and they don't reload when you move between fish. Form actions refresh them. Anything
   that changes fish, photos or spawns another way must refresh too (`goto(…, { refreshAll: true })`

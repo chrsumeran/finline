@@ -143,7 +143,7 @@
 	}
 </script>
 
-<PageHeader title="Settings" />
+<PageHeader title="Settings" back={{ href: '/', label: 'Home' }} />
 
 <div class="flex max-w-2xl flex-col gap-6">
 	<Card.Root>
