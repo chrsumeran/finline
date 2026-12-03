@@ -63,9 +63,11 @@
 
 	/**
 	 * Makes `next` the layout, as a step to undo. Changes with the same `key` in quick succession,
-	 * such as dragging the size slider or holding an arrow key, make one step together.
+	 * such as dragging the size slider or holding an arrow key, make one step together. The pieces
+	 * in `fit` are then moved as little as it takes to stay inside the glass and clear of the
+	 * others, as part of the same step.
 	 */
-	function commit(next: TankLayout, key?: string) {
+	function commit(next: TankLayout, key?: string, fit?: string[] | 'all') {
 		if (next === layout) return;
 		const now = performance.now();
 		const merge = key !== undefined && key === lastKey && now - lastAt < 1200;
@@ -75,7 +77,7 @@
 		const list = [...kept, next].slice(-MAX_STEPS);
 		history = list;
 		step = list.length - 1;
-		editor?.setLayout(next);
+		editor?.setLayout(next, { fit });
 	}
 
 	function undo() {
@@ -155,29 +157,29 @@
 		if (!editor || layout.items.length >= MAX_ITEMS) return;
 		sculpting = false;
 		const item = editor.placeAt(kind, point);
-		commit({ ...layout, items: [...layout.items, item] });
+		commit({ ...layout, items: [...layout.items, item] }, undefined, [item.id]);
 		selected = item.id;
 	}
 
 	function turn(by: number) {
 		if (!picked || spec(picked.kind).surface === 'glass') return;
-		commit(moveItem(layout, picked.id, { turn: picked.turn + by }), `turn:${picked.id}`);
+		commit(moveItem(layout, picked.id, { turn: picked.turn + by }), `turn:${picked.id}`, [picked.id]);
 	}
 
 	function resize(size: number) {
 		if (!picked) return;
-		commit(resizeItem(layout, picked.id, size), `size:${picked.id}`);
+		commit(resizeItem(layout, picked.id, size), `size:${picked.id}`, [picked.id]);
 	}
 
 	function reshape() {
-		if (picked) commit(reshapeItem(layout, picked.id));
+		if (picked) commit(reshapeItem(layout, picked.id), undefined, [picked.id]);
 	}
 
 	function duplicate() {
 		if (!picked || layout.items.length >= MAX_ITEMS) return;
 		const copy = duplicateItem(layout, picked.id);
 		if (!copy) return;
-		commit(copy.layout);
+		commit(copy.layout, undefined, [copy.id]);
 		selected = copy.id;
 	}
 
@@ -607,7 +609,7 @@
 						bind:sculptMode
 						bind:brush
 						{deleteError}
-						onchange={(next) => commit(next)}
+						onchange={(next) => commit(next, undefined, next.size !== layout.size ? 'all' : undefined)}
 						ondeleting={(value) => {
 							deleting = value;
 							if (value) clearTimeout(timer);

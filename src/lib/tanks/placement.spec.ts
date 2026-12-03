@@ -136,6 +136,9 @@ describe('adding pieces', () => {
 		expect(result.layout.items).toHaveLength(2);
 		expect(copy.id).not.toBe('stone');
 		expect(copy.x).not.toBe(0);
+		// Edge to edge with the stone, so it's set beside the stone and not up on it.
+		const { w, d } = spec('seiryu_stone').dims;
+		expect(Math.hypot(copy.x, copy.z)).toBeGreaterThan(Math.max(w, d));
 	});
 
 	it('keeps a glass piece on its pane however far it is pushed', () => {

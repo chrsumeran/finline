@@ -248,13 +248,17 @@ export function newItem(layout: TankLayout, kind: ItemKind, support?: PlacedItem
 export function duplicateItem(layout: TankLayout, id: string): { layout: TankLayout; id: string } | undefined {
 	const item = layout.items.find((i) => i.id === id);
 	if (!item) return undefined;
-	const offset = Math.max(2, reach(item) * 0.8);
+	// Wood and stone start edge to edge with the piece, so the copy goes beside it and not up on
+	// top of it; plants and the rest may stand nearer.
+	const support = !!spec(item.kind).support;
+	const offset = Math.max(2, reach(item) * (support ? 2 : 0.8));
 	let copy: PlacedItem = { ...item, id: newItemId(), seed: newSeed() };
 	if (spec(item.kind).surface === 'glass') {
 		const pane = paneOf(layout, item);
 		copy = onPane(layout, copy, pane, (pane === 'back' ? item.x : item.z) + offset, item.y);
 	} else if (item.on) {
-		copy = { ...copy, x: item.x + offset * 0.4, z: item.z + offset * 0.2, y: -1 };
+		const along = support ? 1 : 0.4;
+		copy = { ...copy, x: item.x + offset * along, z: item.z + offset * along * 0.5, y: -1 };
 	} else {
 		copy = seat(layout, { ...copy, x: item.x + offset, z: item.z + offset * 0.3 });
 	}

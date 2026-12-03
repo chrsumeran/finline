@@ -23,6 +23,8 @@ export type Waterworks = {
 	uBoxMax: IUniform<Vector3>;
 	uMurk: IUniform<number>;
 	uTint: IUniform<Color>;
+	/** How far leaves can reach before they lie against the glass: half the width, the rim, half the depth. */
+	uGlass: IUniform<Vector3>;
 };
 
 export function createWaterworks(): Waterworks {
@@ -33,7 +35,8 @@ export function createWaterworks(): Waterworks {
 		uBoxMin: { value: new Vector3(-20, 0, -10) },
 		uBoxMax: { value: new Vector3(20, 20, 10) },
 		uMurk: { value: 0.009 },
-		uTint: { value: new Color('#a9c9c4') }
+		uTint: { value: new Color('#a9c9c4') },
+		uGlass: { value: new Vector3(1e4, 1e4, 1e4) }
 	};
 }
 
@@ -102,6 +105,8 @@ export type Effects = {
 	detail?: { scale: number; strength: number };
 	/** Seen through water: hazier the further the view passes through it. On unless turned off. */
 	murk?: boolean;
+	/** Soft, as leaves are: where they reach the glass or the rim they lie against it. */
+	press?: boolean;
 };
 
 const patch = (shader: WebGLProgramParametersWithUniforms, material: Material) => {
@@ -113,6 +118,7 @@ const patch = (shader: WebGLProgramParametersWithUniforms, material: Material) =
 	shader.uniforms.uBoxMax = waterworks.uBoxMax;
 	shader.uniforms.uMurk = waterworks.uMurk;
 	shader.uniforms.uTint = waterworks.uTint;
+	shader.uniforms.uGlass = waterworks.uGlass;
 	shader.uniforms.uDetail = { value: detail ? [detail.scale, detail.strength] : [0, 0] };
 
 	shader.vertexShader = shader.vertexShader
@@ -120,6 +126,7 @@ const patch = (shader: WebGLProgramParametersWithUniforms, material: Material) =
 			'#include <common>',
 			/* glsl */ `#include <common>
 			uniform float uTime;
+			uniform vec3 uGlass;
 			varying vec3 vTankWorld;
 			varying vec3 vTankLocal;
 			#ifdef TANK_SWAY
@@ -144,7 +151,24 @@ const patch = (shader: WebGLProgramParametersWithUniforms, material: Material) =
 		)
 		.replace(
 			'#include <project_vertex>',
-			/* glsl */ `#include <project_vertex>
+			/* glsl */ `#ifdef TANK_PRESS
+				{
+					// Where a leaf reaches past the glass or the rim, it bends to lie flat against it, as
+					// leaves pressed to the glass of a real tank do, rather than passing through.
+					mat4 toTank = modelMatrix;
+					#ifdef USE_INSTANCING
+						toTank = modelMatrix * instanceMatrix;
+					#endif
+					vec4 inTank = toTank * vec4(transformed, 1.0);
+					vec3 pressed = vec3(
+						clamp(inTank.x, -uGlass.x, uGlass.x),
+						min(inTank.y, uGlass.y),
+						clamp(inTank.z, -uGlass.z, uGlass.z)
+					);
+					if (pressed != inTank.xyz) transformed = (inverse(toTank) * vec4(pressed, 1.0)).xyz;
+				}
+			#endif
+			#include <project_vertex>
 			vec4 tankWorld = vec4(transformed, 1.0);
 			#ifdef USE_INSTANCING
 				tankWorld = instanceMatrix * tankWorld;
@@ -239,6 +263,7 @@ export function tankMaterial(
 	material.defines = {
 		...(effects.murk !== false ? { TANK_MURK: '' } : {}),
 		...(effects.sway ? { TANK_SWAY: '' } : {}),
+		...(effects.press ? { TANK_PRESS: '' } : {}),
 		...(effects.caustics ? { TANK_CAUSTICS: '' } : {}),
 		...(effects.detail ? { TANK_DETAIL: '' } : {})
 	};
@@ -279,11 +304,11 @@ export function createMaterials(waterworks: Waterworks): Materials {
 		stoneSmooth: make({ vertexColors: true, roughness: 0.62 }, { detail: { scale: 1.2, strength: 0.25 } }),
 		wood: make({ vertexColors: true, roughness: 0.86 }, { detail: { scale: 2.2, strength: 0.8 } }),
 		woodSmooth: make({ vertexColors: true, roughness: 0.6 }, { detail: { scale: 1.4, strength: 0.35 } }),
-		leaf: make({ vertexColors: true, roughness: 0.62, side: DoubleSide }, { sway: true }),
-		leafGloss: make({ vertexColors: true, roughness: 0.32, side: DoubleSide }, { sway: true }),
-		stem: make({ vertexColors: true, roughness: 0.7 }, { sway: true }),
-		moss: make({ vertexColors: true, roughness: 0.92, side: DoubleSide }, { sway: true }),
-		floater: make({ vertexColors: true, roughness: 0.38, side: DoubleSide }),
+		leaf: make({ vertexColors: true, roughness: 0.62, side: DoubleSide }, { sway: true, press: true }),
+		leafGloss: make({ vertexColors: true, roughness: 0.32, side: DoubleSide }, { sway: true, press: true }),
+		stem: make({ vertexColors: true, roughness: 0.7 }, { sway: true, press: true }),
+		moss: make({ vertexColors: true, roughness: 0.92, side: DoubleSide }, { sway: true, press: true }),
+		floater: make({ vertexColors: true, roughness: 0.38, side: DoubleSide }, { press: true }),
 		plastic: make({ vertexColors: true, roughness: 0.42 }),
 		rubber: make({ vertexColors: true, roughness: 0.55, transparent: true, opacity: 0.82 }),
 		sponge: make({ vertexColors: true, roughness: 1 }, { detail: { scale: 4, strength: 2.2 } }),

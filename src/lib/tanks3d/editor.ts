@@ -3,6 +3,8 @@ import {
 	DirectionalLight,
 	Group,
 	HemisphereLight,
+	InstancedMesh,
+	Matrix4,
 	Mesh,
 	MeshBasicMaterial,
 	NeutralToneMapping,
@@ -38,6 +40,7 @@ import {
 	type TankLayout
 } from '#lib/tanks/layout.js';
 import { descendants, inside, moveItem, newItem, onPane, paneOf, reseat, type Pane } from '#lib/tanks/placement.js';
+import { bodyFrom, fitPiece, topAt, type Body, type Neighbor } from './collide.js';
 import { createMaterials, createWaterworks } from './materials.js';
 import { buildModel, type Model } from './models/index.js';
 import { createSubstrate } from './substrate.js';
@@ -62,7 +65,11 @@ export type EditorEvents = {
 };
 
 export type TankEditor = {
-	setLayout(layout: TankLayout): void;
+	/**
+	 * Shows `layout`. The pieces in `fit` (or all of them) are then moved as little as it takes to
+	 * stay inside the glass and clear of the others, and the result reported as a quiet change.
+	 */
+	setLayout(layout: TankLayout, options?: { fit?: string[] | 'all' }): void;
 	setSelected(id: string | null): void;
 	setTool(tool: Tool): void;
 	setView(view: ViewName): void;
@@ -103,6 +110,8 @@ type Piece = {
 	ceiling: number;
 	/** Where it was last fitted to the substrate. */
 	fitted: string;
+	/** The room it takes up, once it's been needed: null for what other pieces can pass through. */
+	body?: Body | null;
 };
 
 type Drag =
@@ -113,6 +122,23 @@ type Drag =
 
 /** What a piece is shaped by the water for: plants bend at the surface, a filter's air line leaves it. */
 const shapedByWater = (kind: ItemKind) => CATALOG[kind].category === 'plant' || kind === 'sponge_filter';
+
+/**
+ * Solid all through, so nothing passes through it: wood, stone and the gear that stands in the
+ * tank. Plants keep only their base clear of these; carpets, floaters and leaves pass anywhere.
+ */
+const isSolid = (kind: ItemKind) =>
+	['wood', 'stone'].includes(CATALOG[kind].category) ||
+	kind === 'marimo' ||
+	kind === 'coconut_cave' ||
+	kind === 'sponge_filter' ||
+	kind === 'heater';
+
+/** Sits on the substrate, or on wood and stone: not floating, nor on the glass. */
+const grounded = (kind: ItemKind) => ['substrate', 'any'].includes(spec(kind).surface);
+
+/** Places around a spot to look for wood or stone to set a piece on, in cm. */
+const AROUND = [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5], [3, 3], [-3, -3], [3, -3], [-3, 3]] as const;
 
 /**
  * The 3D tank editor on a canvas: the tank, its substrate and pieces, and the resident betta
@@ -169,8 +195,9 @@ function setUp(canvas: HTMLCanvasElement, renderer: WebGLRenderer, initial: Tank
 
 	const waterworks = createWaterworks();
 	const materials = createMaterials(waterworks);
-	// Pieces stop at the glass: leaves trailing along the surface, or a branch pushed against a
-	// pane, are cut off where the glass is rather than drawn through it.
+	// Nothing shows past the glass. Wood, stone and gear are kept inside it, and leaves that reach
+	// it lie against it (see materials.ts); these planes cut off anything that still gets through,
+	// such as a piece in a tank made smaller.
 	const walls = [
 		new Plane(new Vector3(1, 0, 0)),
 		new Plane(new Vector3(-1, 0, 0)),
@@ -184,6 +211,7 @@ function setUp(canvas: HTMLCanvasElement, renderer: WebGLRenderer, initial: Tank
 		left.constant = right.constant = inner.width / 2 - 0.1;
 		back.constant = front.constant = inner.depth / 2 - 0.1;
 		top.constant = inner.height;
+		waterworks.uGlass.value.set(inner.width / 2 - 0.15, inner.height - 0.15, inner.depth / 2 - 0.15);
 	};
 	renderer.localClippingEnabled = true;
 	for (const material of Object.values(materials)) {
@@ -325,22 +353,88 @@ function setUp(canvas: HTMLCanvasElement, renderer: WebGLRenderer, initial: Tank
 		return raycaster.intersectObject(knob, false).length > 0;
 	};
 
-	/** The highest point at (x, z) on the substrate or on one of `supports`, and what it is. */
-	const dropOnto = (x: number, z: number, supports: Object3D[]): { y: number; on?: string } => {
-		const ground = heightAt(layout, x, z);
-		if (!supports.length) return { y: ground };
-		const down = new Raycaster(new Vector3(x, 500, z), new Vector3(0, -1, 0));
-		let best: { y: number; on?: string } = { y: ground };
-		for (const hit of down.intersectObjects(supports, true)) {
-			if (hit.point.y > best.y) best = { y: hit.point.y, on: pieceOf(hit.object) ?? undefined };
-			break;
+	// ---------- Room ----------
+	/** The room a piece takes up, made from its triangles the first time it's needed. */
+	const bodyOf = (piece: Piece): Body | null => {
+		if (piece.body === undefined) {
+			const { kind } = piece.item;
+			if (isSolid(kind)) piece.body = bodyFrom(trianglesOf(piece.model.object), null);
+			// A plant's base, where it comes out of the substrate or the wood.
+			else if (CATALOG[kind].category === 'plant') {
+				piece.body = bodyFrom(trianglesOf(piece.model.object), null, { cell: 0.4, below: 1, within: 5 });
+			} else piece.body = null;
 		}
-		return best;
+		return piece.body;
 	};
-	const supportsFor = (id: string) => {
-		const skip = descendants(layout, id);
-		skip.add(id);
-		return [...pieces.values()].filter((piece) => spec(piece.item.kind).support && !skip.has(piece.item.id)).map((piece) => piece.holder);
+	const neighborOf = (piece: Piece): Neighbor | null => {
+		const body = bodyOf(piece);
+		if (!body) return null;
+		const { item } = piece;
+		return {
+			id: item.id,
+			body,
+			x: item.x,
+			y: piece.holder.position.y,
+			z: item.z,
+			turn: item.turn,
+			size: item.size,
+			solid: isSolid(item.kind),
+			support: !!spec(item.kind).support
+		};
+	};
+	/**
+	 * Where a piece that sits on the substrate or on wood goes when it's wanted at (x, z): all of it
+	 * inside the glass, resting on the wood or stone under its middle where it can, and clear of the
+	 * pieces around it. `from` is where it was, so it slides around what's in its way.
+	 */
+	const fitAt = (item: PlacedItem, x: number, z: number, from?: { x: number; z: number }) => {
+		const piece = pieces.get(item.id);
+		const skip = descendants(layout, item.id);
+		skip.add(item.id);
+		const neighbors: Neighbor[] = [];
+		for (const other of pieces.values()) {
+			const neighbor = skip.has(other.item.id) ? null : neighborOf(other);
+			if (neighbor) neighbors.push(neighbor);
+		}
+		const inner = innerSize(layout.size);
+		const fitted = fitPiece(
+			{
+				body: piece ? bodyOf(piece) : null,
+				x,
+				z,
+				turn: item.turn,
+				size: item.size,
+				climbs: spec(item.kind).surface === 'any',
+				solid: isSolid(item.kind)
+			},
+			{
+				bounds: { halfWidth: inner.width / 2, halfDepth: inner.depth / 2 },
+				ground: (gx, gz) => heightAt(layout, gx, gz),
+				neighbors,
+				from
+			}
+		);
+		// `on` always given, so moving off wood onto the substrate clears it.
+		return { x: fitted.x, y: fitted.y, z: fitted.z, on: fitted.on } satisfies Partial<PlacedItem>;
+	};
+	/** Fits the pieces with these ids where they are, one after another. Returns whether any moved. */
+	const fitPieces = (ids: Iterable<string>) => {
+		let moved = false;
+		for (const id of ids) {
+			const item = layout.items.find((one) => one.id === id);
+			if (!item || !grounded(item.kind)) continue;
+			const spot = fitAt(item, item.x, item.z, { x: item.x, z: item.z });
+			const same =
+				Math.abs(spot.x - item.x) < 1e-3 &&
+				Math.abs(spot.z - item.z) < 1e-3 &&
+				Math.abs(spot.y - item.y) < 1e-3 &&
+				spot.on === item.on;
+			if (same) continue;
+			layout = moveItem(layout, id, spot);
+			syncPieces(false);
+			moved = true;
+		}
+		return moved;
 	};
 
 	/** Where the pointer's ray meets the substrate, or the level at `y` when it misses. */
@@ -386,12 +480,7 @@ function setUp(canvas: HTMLCanvasElement, renderer: WebGLRenderer, initial: Tank
 		}
 		const ground = groundUnder(ray, item.y);
 		if (!ground) return null;
-		const { x, z } = inside(layout, ground.x + offset.x, ground.z + offset.z);
-		if (surface === 'any') {
-			const { y, on } = dropOnto(x, z, supportsFor(item.id));
-			return { x, y, z, on };
-		}
-		return { x, y: heightAt(layout, x, z), z, on: undefined };
+		return fitAt(item, ground.x + offset.x, ground.z + offset.z, { x: item.x, z: item.z });
 	};
 	/** How far the grabbed point is from the piece's base, so it doesn't jump to the pointer. */
 	const grabOffset = (item: PlacedItem, ray: Raycaster): Vector3 => {
@@ -412,6 +501,7 @@ function setUp(canvas: HTMLCanvasElement, renderer: WebGLRenderer, initial: Tank
 	/** Sets pieces tied to wood or stone down on it, once it's built: they come in at a height of -1. */
 	const settle = () => {
 		let next = layout;
+		const tied: string[] = [];
 		for (const item of layout.items) {
 			if (!item.on) continue;
 			const support = pieces.get(item.on);
@@ -421,25 +511,22 @@ function setUp(canvas: HTMLCanvasElement, renderer: WebGLRenderer, initial: Tank
 				next = moveItem(next, item.id, { x, z, y: heightAt(next, x, z), on: undefined });
 				continue;
 			}
-			let best: number | null = null;
-			// Try the spot itself, then around it, for a branch to rest on.
-			for (const [dx, dz] of [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5], [3, 3], [-3, -3], [3, -3], [-3, 3]]) {
-				const down = new Raycaster(new Vector3(item.x + dx, 500, item.z + dz), new Vector3(0, -1, 0));
-				const hit = down.intersectObject(support.holder, true)[0];
-				if (hit) {
-					best = hit.point.y;
-					if (dx || dz) next = moveItem(next, item.id, { x: item.x + dx, z: item.z + dz });
-					break;
-				}
-			}
-			const y = best ?? support.item.y + support.model.height * support.item.size * 0.6;
-			next = moveItem(next, item.id, { y });
+			// The spot itself, or near it, where there's a branch to rest on.
+			const placed = neighborOf(support);
+			const spot = AROUND.map(([dx, dz]) => ({ x: item.x + dx, z: item.z + dz })).find(
+				(at) => placed && topAt(placed, at.x, at.z) !== null
+			);
+			if (spot && placed) {
+				next = moveItem(next, item.id, { ...spot, y: topAt(placed, spot.x, spot.z)! });
+				tied.push(item.id);
+			} else next = moveItem(next, item.id, { y: support.item.y + support.model.height * support.item.size * 0.6 });
 		}
-		if (next !== layout) {
-			layout = next;
-			syncPieces();
-			events.change(layout, { quiet: true });
-		}
+		if (next === layout) return;
+		layout = next;
+		syncPieces();
+		// Down onto it, clear of what's already there.
+		if (fitPieces(tied)) syncPieces();
+		events.change(layout, { quiet: true });
 	};
 
 	// ---------- The fish ----------
@@ -742,6 +829,9 @@ function setUp(canvas: HTMLCanvasElement, renderer: WebGLRenderer, initial: Tank
 		waterworks.uCaustics.value = 0;
 		const savedMurk = waterworks.uMurk.value;
 		waterworks.uMurk.value = 0;
+		// No glass around a piece on its own.
+		const glassAt = waterworks.uGlass.value.clone();
+		waterworks.uGlass.value.setScalar(1e4);
 		const ratio = renderer.getPixelRatio();
 		renderer.localClippingEnabled = false;
 		renderer.setScissorTest(true);
@@ -759,6 +849,7 @@ function setUp(canvas: HTMLCanvasElement, renderer: WebGLRenderer, initial: Tank
 		renderer.setViewport(0, 0, width, height);
 		waterworks.uCaustics.value = saved;
 		waterworks.uMurk.value = savedMurk;
+		waterworks.uGlass.value.copy(glassAt);
 		waterworks.uWater.value = water();
 		thumbScene.remove(holder);
 		model.dispose();
@@ -899,7 +990,13 @@ function setUp(canvas: HTMLCanvasElement, renderer: WebGLRenderer, initial: Tank
 			if (!piece) return;
 			let turn = drag.turn + angleTo(piece.item, event) - drag.start;
 			if (event.shiftKey) turn = Math.round(turn / (Math.PI / 12)) * (Math.PI / 12);
-			layout = moveItem(layout, drag.id, { turn });
+			const id = drag.id;
+			layout = moveItem(layout, id, { turn });
+			// Turned against something, it shifts over to clear it.
+			const turned = layout.items.find((item) => item.id === id);
+			if (turned && grounded(turned.kind)) {
+				layout = moveItem(layout, turned.id, fitAt(turned, turned.x, turned.z, { x: turned.x, z: turned.z }));
+			}
 			syncPieces(false);
 			requestRender();
 			return;
@@ -967,7 +1064,7 @@ function setUp(canvas: HTMLCanvasElement, renderer: WebGLRenderer, initial: Tank
 	fly('free', true);
 
 	return {
-		setLayout(next) {
+		setLayout(next, options = {}) {
 			if (next === layout) return;
 			const previous = layout;
 			layout = next;
@@ -975,6 +1072,10 @@ function setUp(canvas: HTMLCanvasElement, renderer: WebGLRenderer, initial: Tank
 			if (previous.substrate !== next.substrate || previous.size !== next.size) substrate.update(layout);
 			syncPieces();
 			settle();
+			if (options.fit && fitPieces(options.fit === 'all' ? layout.items.map((item) => item.id) : options.fit)) {
+				syncPieces();
+				emit(true);
+			}
 			if (selected && !pieces.has(selected)) select(null);
 			if (previous.size !== next.size) {
 				placeWalls();
@@ -1050,12 +1151,10 @@ function setUp(canvas: HTMLCanvasElement, renderer: WebGLRenderer, initial: Tank
 				next = { x: placed.x, y: placed.y, z: placed.z };
 			} else {
 				const offset = across.multiplyScalar(right).add(forward.multiplyScalar(up));
-				const { x, z } = inside(layout, item.x + offset.x, item.z + offset.z);
-				if (surface === 'water') next = { x, y: water(), z };
-				else if (surface === 'any') {
-					const { y, on } = dropOnto(x, z, supportsFor(id));
-					next = { x, y, z, on };
-				} else next = { x, y: heightAt(layout, x, z), z, on: undefined };
+				if (surface === 'water') {
+					const { x, z } = inside(layout, item.x + offset.x, item.z + offset.z);
+					next = { x, y: water(), z };
+				} else next = fitAt(item, item.x + offset.x, item.z + offset.z, { x: item.x, z: item.z });
 			}
 			layout = moveItem(layout, id, next);
 			syncPieces(true);
@@ -1122,6 +1221,31 @@ function setUp(canvas: HTMLCanvasElement, renderer: WebGLRenderer, initial: Tank
 			renderer.forceContextLoss();
 		}
 	};
+}
+
+/**
+ * A piece's triangles in its own space, three corners each, from every mesh in it but the
+ * instanced ones (bubbles), as its body is made from.
+ */
+function trianglesOf(root: Object3D): Float32Array {
+	const corners: number[] = [];
+	const corner = new Vector3();
+	const visit = (object: Object3D, parent: Matrix4) => {
+		object.updateMatrix();
+		const matrix = parent.clone().multiply(object.matrix);
+		if (object instanceof Mesh && !(object instanceof InstancedMesh)) {
+			const position = object.geometry.getAttribute('position');
+			const index = object.geometry.getIndex();
+			const count = index ? index.count : position.count;
+			for (let i = 0; i < count; i++) {
+				corner.fromBufferAttribute(position, index ? index.getX(i) : i).applyMatrix4(matrix);
+				corners.push(corner.x, corner.y, corner.z);
+			}
+		}
+		for (const child of object.children) visit(child, matrix);
+	};
+	visit(root, new Matrix4());
+	return new Float32Array(corners);
 }
 
 /** The handle for turning a piece: a white disc ringed in teal, with a turning arrow. */
