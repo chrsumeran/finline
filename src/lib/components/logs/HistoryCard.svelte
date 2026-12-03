@@ -1,4 +1,5 @@
 <script lang="ts">
+	import FormSelect from '#lib/components/FormSelect.svelte';
 	import { tick } from 'svelte';
 	import { cubicInOut } from 'svelte/easing';
 	import { prefersReducedMotion } from 'svelte/motion';
@@ -20,7 +21,6 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import * as Empty from '#lib/components/ui/empty/index.js';
-	import * as NativeSelect from '#lib/components/ui/native-select/index.js';
 	import { CARE_KINDS, careKindLabel, type CareKind } from '#lib/care.js';
 	import { dayKey, formatTime } from '#lib/format.js';
 	import { entryCount, HISTORY_PAGE, historyDays, KINDS } from '#lib/logs.js';
@@ -127,16 +127,13 @@
 		{#if logs.length > 0}
 			<!-- Five labels don't fit across a small phone, so there the filter is a menu. -->
 			<Segmented bind:value={filter} label="Show" options={FILTERS} class="@max-[21rem]/history:hidden" />
-			<NativeSelect.Root
-				bind:value={filter}
+			<FormSelect
+				bind:value={() => filter, (value) => (filter = value as typeof filter)}
 				aria-label="Show"
 				size="sm"
-				class="hidden @max-[21rem]/history:block"
-			>
-				{#each FILTERS as option (option.value)}
-					<NativeSelect.Option value={option.value}>{option.long}</NativeSelect.Option>
-				{/each}
-			</NativeSelect.Root>
+				class="hidden w-auto @max-[21rem]/history:flex"
+				options={FILTERS.map((option) => ({ value: option.value, label: option.long }))}
+			/>
 		{/if}
 	{/snippet}
 

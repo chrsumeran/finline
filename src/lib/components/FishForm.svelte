@@ -2,13 +2,13 @@
 	import type { Snippet } from 'svelte';
 	import { enhance } from '$app/forms';
 	import Fish3D from './Fish3D.svelte';
+	import FormSelect from './FormSelect.svelte';
 	import FishLoader from './FishLoader.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
 	import * as Field from '#lib/components/ui/field/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
-	import * as NativeSelect from '#lib/components/ui/native-select/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import ChoiceGroup from '#lib/components/ChoiceGroup.svelte';
 	import { SEXES, STATUSES, type FishFormErrors, type FishFormValues } from '#lib/fish.js';
@@ -56,19 +56,12 @@
 		pattern: picked.pattern ?? values.pattern,
 		double_tail: doubleTail
 	});
-	const pick = (event: Event) => {
-		const select = event.target;
-		if (select instanceof HTMLSelectElement && (TRAIT_KINDS as string[]).includes(select.name)) {
-			picked = { ...picked, [select.name]: select.value };
-		}
-	};
 </script>
 
 <form
 	method="POST"
 	{action}
 	class="flex max-w-2xl flex-col gap-6"
-	onchange={pick}
 	use:enhance={() => {
 		pending = true;
 		return async ({ update }) => {
@@ -115,11 +108,7 @@
 				{#if showStatus}
 					<Field.Field>
 						<Field.Label for="status">Status</Field.Label>
-						<NativeSelect.Root id="status" name="status" value={values.status} class="w-full">
-							{#each STATUSES as option (option.value)}
-								<NativeSelect.Option value={option.value}>{option.label}</NativeSelect.Option>
-							{/each}
-						</NativeSelect.Root>
+						<FormSelect id="status" name="status" value={values.status} options={[...STATUSES]} />
 					</Field.Field>
 				{:else}
 					<input type="hidden" name="status" value={values.status} />
@@ -146,18 +135,14 @@
 					{#each TRAIT_KINDS as kind (kind)}
 						<Field.Field data-invalid={errors[kind] ? true : undefined}>
 							<Field.Label for={kind}>{TRAITS[kind].label}</Field.Label>
-							<NativeSelect.Root
+							<FormSelect
 								id={kind}
 								name={kind}
 								value={values[kind]}
-								class="w-full"
 								aria-invalid={errors[kind] ? true : undefined}
-							>
-								<NativeSelect.Option value="">Not set</NativeSelect.Option>
-								{#each TRAITS[kind].options as option (option.value)}
-									<NativeSelect.Option value={option.value}>{option.label}</NativeSelect.Option>
-								{/each}
-							</NativeSelect.Root>
+								options={[{ value: '', label: 'Not set' }, ...TRAITS[kind].options]}
+								onValueChange={(value) => (picked = { ...picked, [kind]: value })}
+							/>
 							{#if errors[kind]}<Field.Error>{errors[kind]}</Field.Error>{/if}
 						</Field.Field>
 					{/each}
@@ -206,12 +191,15 @@
 				{#if spawns && spawns.length > 0}
 					<Field.Field data-invalid={errors.spawn_id ? true : undefined}>
 						<Field.Label for="spawn_id">Bred from</Field.Label>
-						<NativeSelect.Root id="spawn_id" name="spawn_id" value={values.spawn_id} class="w-full">
-							<NativeSelect.Option value="">Not bred here</NativeSelect.Option>
-							{#each spawns as spawn (spawn.id)}
-								<NativeSelect.Option value={spawn.id}>{spawn.label}</NativeSelect.Option>
-							{/each}
-						</NativeSelect.Root>
+						<FormSelect
+							id="spawn_id"
+							name="spawn_id"
+							value={values.spawn_id}
+							options={[
+								{ value: '', label: 'Not bred here' },
+								...spawns.map((spawn) => ({ value: spawn.id, label: spawn.label }))
+							]}
+						/>
 						<Field.Description>Its parents come from the spawn.</Field.Description>
 						{#if errors.spawn_id}<Field.Error>{errors.spawn_id}</Field.Error>{/if}
 					</Field.Field>

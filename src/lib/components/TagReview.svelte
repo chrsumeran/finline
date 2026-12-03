@@ -1,9 +1,9 @@
 <script lang="ts">
+	import FormSelect from './FormSelect.svelte';
 	import { enhance } from '$app/forms';
 	import FishLoader from './FishLoader.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Field from '#lib/components/ui/field/index.js';
-	import * as NativeSelect from '#lib/components/ui/native-select/index.js';
 	import { KEEP, reviewRows, type AiTags, type ReviewedFish, type ReviewRow } from '#lib/analysis.js';
 
 	/**
@@ -48,23 +48,26 @@
 		{#each rows as row (row.kind)}
 			<Field.Field>
 				<Field.Label for="review-{row.kind}">{row.label}</Field.Label>
-				<NativeSelect.Root
+				<!-- The saved value is the "keep" choice first, so it isn't listed twice. -->
+				<FormSelect
 					id="review-{row.kind}"
 					name={row.kind}
-					bind:value={() => choices[row.kind], (value) => (choices = { ...choices, [row.kind]: String(value ?? KEEP) })}
-					class="w-full"
+					bind:value={() => choices[row.kind], (value) => (choices = { ...choices, [row.kind]: value || KEEP })}
 					aria-describedby="review-{row.kind}-hint"
-				>
-					<NativeSelect.Option value={KEEP}>
-						{row.suggested !== null && row.suggested === row.current ? `${row.keepLabel} (suggested)` : row.keepLabel}
-					</NativeSelect.Option>
-					<!-- The saved value is the "keep" choice above, so it isn't listed twice. -->
-					{#each row.options.filter((option) => option.value !== row.current) as option (option.value)}
-						<NativeSelect.Option value={option.value}>
-							{option.value === row.suggested ? `${option.label} (suggested)` : option.label}
-						</NativeSelect.Option>
-					{/each}
-				</NativeSelect.Root>
+					options={[
+						{
+							value: KEEP,
+							label:
+								row.suggested !== null && row.suggested === row.current ? `${row.keepLabel} (suggested)` : row.keepLabel
+						},
+						...row.options
+							.filter((option) => option.value !== row.current)
+							.map((option) => ({
+								value: option.value,
+								label: option.value === row.suggested ? `${option.label} (suggested)` : option.label
+							}))
+					]}
+				/>
 				<Field.Description id="review-{row.kind}-hint">{hint(row)}</Field.Description>
 			</Field.Field>
 		{/each}

@@ -5,6 +5,7 @@
 	import WarningCircleIcon from 'phosphor-svelte/lib/WarningCircleIcon';
 	import WarningIcon from 'phosphor-svelte/lib/WarningIcon';
 	import BettaPair3D from '#lib/components/BettaPair3D.svelte';
+	import FormSelect from '#lib/components/FormSelect.svelte';
 	import OutcomeList from '#lib/components/OutcomeList.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import FishLoader from '#lib/components/FishLoader.svelte';
@@ -13,7 +14,6 @@
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Empty from '#lib/components/ui/empty/index.js';
 	import * as Field from '#lib/components/ui/field/index.js';
-	import * as NativeSelect from '#lib/components/ui/native-select/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { breedingSummary } from '#lib/fish.js';
 	import { kinship, kinshipDetail, lineage } from '#lib/pedigree.js';
@@ -88,40 +88,30 @@
 					<div class="grid gap-x-4 gap-y-6 sm:grid-cols-2">
 						<Field.Field data-invalid={errors.sire_id ? true : undefined}>
 							<Field.Label for="sire_id">Male (sire)</Field.Label>
-							<NativeSelect.Root
+							<FormSelect
 								id="sire_id"
 								name="sire_id"
-								bind:value={() => sireId, (id) => (sireId = id ?? '')}
-								required
-								class="w-full"
+								bind:value={sireId}
+								placeholder="Choose the male"
 								aria-invalid={errors.sire_id ? true : undefined}
 								aria-describedby="sire-summary"
-							>
-								<NativeSelect.Option value="" disabled>Choose the male</NativeSelect.Option>
-								{#each sires as fish (fish.id)}
-									<NativeSelect.Option value={fish.id}>{fish.name}</NativeSelect.Option>
-								{/each}
-							</NativeSelect.Root>
+								options={sires.map((fish) => ({ value: fish.id, label: fish.name }))}
+							/>
 							<Field.Description id="sire-summary">{sire ? breedingSummary(sire) : ''}</Field.Description>
 							{#if errors.sire_id}<Field.Error>{errors.sire_id}</Field.Error>{/if}
 						</Field.Field>
 
 						<Field.Field data-invalid={damError ? true : undefined}>
 							<Field.Label for="dam_id">Female (dam)</Field.Label>
-							<NativeSelect.Root
+							<FormSelect
 								id="dam_id"
 								name="dam_id"
-								bind:value={() => damId, (id) => (damId = id ?? '')}
-								required
-								class="w-full"
+								bind:value={damId}
+								placeholder="Choose the female"
 								aria-invalid={damError ? true : undefined}
 								aria-describedby="dam-summary"
-							>
-								<NativeSelect.Option value="" disabled>Choose the female</NativeSelect.Option>
-								{#each dams as fish (fish.id)}
-									<NativeSelect.Option value={fish.id}>{fish.name}</NativeSelect.Option>
-								{/each}
-							</NativeSelect.Root>
+								options={dams.map((fish) => ({ value: fish.id, label: fish.name }))}
+							/>
 							<Field.Description id="dam-summary">{dam ? breedingSummary(dam) : ''}</Field.Description>
 							{#if damError}<Field.Error>{damError}</Field.Error>{/if}
 						</Field.Field>

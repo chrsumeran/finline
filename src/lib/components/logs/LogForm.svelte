@@ -1,4 +1,5 @@
 <script lang="ts">
+	import FormSelect from '#lib/components/FormSelect.svelte';
 	import { onMount, tick } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { refreshAll } from '$app/navigation';
@@ -11,7 +12,6 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Field from '#lib/components/ui/field/index.js';
 	import * as Kbd from '#lib/components/ui/kbd/index.js';
-	import * as NativeSelect from '#lib/components/ui/native-select/index.js';
 	import * as RadioGroup from '#lib/components/ui/radio-group/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { CARE_KINDS, careKindLabel, type CareKind } from '#lib/care.js';
@@ -124,12 +124,12 @@
 
 			<Field.Field>
 				<Field.Label for="fish_id">Fish</Field.Label>
-				<NativeSelect.Root id="fish_id" name="fish_id" bind:value={fishId} class="w-full">
-					<NativeSelect.Option value="">Whole setup</NativeSelect.Option>
-					{#each fish as one (one.id)}
-						<NativeSelect.Option value={one.id}>{one.name}</NativeSelect.Option>
-					{/each}
-				</NativeSelect.Root>
+				<FormSelect
+					id="fish_id"
+					name="fish_id"
+					bind:value={fishId}
+					options={[{ value: '', label: 'Whole setup' }, ...fish.map((one) => ({ value: one.id, label: one.name }))]}
+				/>
 			</Field.Field>
 
 			<Field.Field data-invalid={problems.note ? true : undefined}>
