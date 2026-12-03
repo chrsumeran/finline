@@ -42,7 +42,7 @@
 		'not-configured': "Notifications aren't set up on this server yet. Reminders still show on Home.",
 		unsupported: "This browser can't show notifications. Reminders still show on Home.",
 		'needs-install':
-			'On iPhone and iPad, add Betta Breeder to your Home Screen first: tap Share, then Add to Home Screen. Open it from there and turn this on.',
+			'On iPhone and iPad, add Finline to your Home Screen first: tap Share, then Add to Home Screen. Open it from there and turn this on.',
 		denied: "Notifications are blocked for this site. Allow them in your browser's site settings, then reload this page."
 	};
 

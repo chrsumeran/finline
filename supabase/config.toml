@@ -248,11 +248,11 @@ otp_expiry = 3600
 # 6-digit code (for the installed iOS PWA, which doesn't share cookies with Safari).
 # Paste the same templates into the hosted project: Authentication -> Email Templates.
 [auth.email.template.magic_link]
-subject = "Your Betta Breeder sign-in link"
+subject = "Your Finline sign-in link"
 content_path = "./supabase/templates/magic_link.html"
 
 [auth.email.template.confirmation]
-subject = "Welcome to Betta Breeder"
+subject = "Welcome to Finline"
 content_path = "./supabase/templates/confirmation.html"
 
 # Uncomment to customize email template

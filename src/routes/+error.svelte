@@ -18,7 +18,7 @@
 
 <svelte:head>
 	<!-- Any other error names the page itself, in ErrorState. -->
-	{#if notFound}<title>Page not found · Betta Breeder</title>{/if}
+	{#if notFound}<title>Page not found · Finline</title>{/if}
 </svelte:head>
 
 <!-- Outside the app's pages: an address that matches none of them, or the sign-in pages failing.

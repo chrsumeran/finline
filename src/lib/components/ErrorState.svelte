@@ -76,7 +76,7 @@
 </script>
 
 <svelte:head>
-	<title>{page.status === 404 ? notFound.title : 'Something went wrong'} · Betta Breeder</title>
+	<title>{page.status === 404 ? notFound.title : 'Something went wrong'} · Finline</title>
 </svelte:head>
 
 {#if page.status === 404}

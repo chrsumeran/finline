@@ -40,7 +40,7 @@
 </script>
 
 <svelte:head>
-	<title>Sign in · Betta Breeder</title>
+	<title>Sign in · Finline</title>
 </svelte:head>
 
 <main

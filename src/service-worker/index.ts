@@ -81,7 +81,7 @@ function readPush(data: PushMessageData | null) {
 		// Not JSON: show the generic notification.
 	}
 	return {
-		title: typeof payload.title === 'string' ? payload.title : 'Betta Breeder',
+		title: typeof payload.title === 'string' ? payload.title : 'Finline',
 		body: typeof payload.body === 'string' ? payload.body : 'A reminder is due.',
 		url: appPath(payload.url),
 		tag: typeof payload.tag === 'string' ? payload.tag : undefined

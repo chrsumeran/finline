@@ -29,7 +29,7 @@ export function offlineHtml(font: string | undefined): string {
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fafafa">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#09090b">
-<title>Offline · Betta Breeder</title>
+<title>Offline · Finline</title>
 <style>
 	${fontFace}
 	/* The app's colors, from layout.css: light, then dark. The page color is also the theme-color. */
@@ -137,7 +137,7 @@ export function offlineHtml(font: string | undefined): string {
 			<span class="badge">${WIFI_SLASH}</span>
 		</div>
 		<h1>You’re offline</h1>
-		<p class="description">Betta Breeder needs a connection to load your fish. Check your connection, then try again.</p>
+		<p class="description">Finline needs a connection to load your fish. Check your connection, then try again.</p>
 		<div class="actions">
 			<button type="button"><span>${ARROW}Try again</span><span hidden>${LOADER}Trying again…</span></button>
 		</div>

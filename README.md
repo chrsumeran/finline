@@ -1,4 +1,4 @@
-# Betta Breeder
+# Finline
 
 A personal web app for breeding betta fish: track fish, photos, spawns and care, predict _potential_
 breeding outcomes, get AI-suggested color and fin tags from photos, and get reminded of each spawn's

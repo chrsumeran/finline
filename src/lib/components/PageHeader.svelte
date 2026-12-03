@@ -24,7 +24,7 @@
 </script>
 
 <svelte:head>
-	<title>{documentTitle ?? title} · Betta Breeder</title>
+	<title>{documentTitle ?? title} · Finline</title>
 </svelte:head>
 
 <!-- Phones get a large title, as in iOS apps; from 768px it sits under the sidebar's header bar. -->
