@@ -2,23 +2,25 @@ import {
 	Box3,
 	BufferAttribute,
 	BufferGeometry,
+	CanvasTexture,
 	Color,
 	DoubleSide,
 	Group,
-	LatheGeometry,
 	Mesh,
 	MeshPhysicalMaterial,
 	SphereGeometry,
+	SRGBColorSpace,
 	Vector2,
 	Vector3,
-	type Material
+	type Material,
+	type Texture
 } from 'three';
-import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import type { BettaLook, FinEdge } from './look.js';
+import type { BettaLook, Outline, Pattern, TailShape } from './look.js';
+import { bodyShader, finShader, gapeY, MOUTH, type Uniforms } from './shaders.js';
 
 /**
- * A betta built from its look: a lathed body, fins as fans of rays, colored per vertex. The fish
- * lies along x with its head at +x and the body 2 long; `pose` sets it swimming in place.
+ * A betta built from its look. The fish lies along x with its snout at +x and its body 2 long.
+ * Shapes are built here at rest; the shaders paint them and set them swimming.
  */
 export type Betta = {
 	group: Group;
@@ -31,219 +33,561 @@ export type Betta = {
 
 const TAIL_X = -1;
 const HEAD_X = 1;
-const PEDUNCLE = 0.085;
-const GIRTH = 0.3;
-/** Where the body is deepest, from tail (0) to head (1). */
-const DEEPEST = 0.56;
-/** Side to side, the body is this much of its height. */
-const WIDTH = 0.58;
-/** The belly hangs a little lower than the back rises. */
-const BELLY = 1.08;
-
-/** The body's half height at x. */
-function radius(x: number): number {
-	const t = (x - TAIL_X) / (HEAD_X - TAIL_X);
-	if (t >= DEEPEST) {
-		const s = (t - DEEPEST) / (1 - DEEPEST);
-		return GIRTH * Math.sqrt(Math.max(0, 1 - s ** 3));
-	}
-	return PEDUNCLE + (GIRTH - PEDUNCLE) * Math.sin((t / DEEPEST) * (Math.PI / 2)) ** 1.4;
-}
-const back = (x: number) => radius(x);
-const belly = (x: number) => -radius(x) * BELLY;
+/** Cross sections are a little boxy, as a fish's flat sides are: 2 would be an ellipse. */
+const SECTION = 2.4;
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const fract = (x: number) => x - Math.floor(x);
 const smooth = (edge0: number, edge1: number, x: number) => {
 	const t = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0)));
 	return t * t * (3 - 2 * t);
 };
 
-/** Side-to-side swimming: nothing at the head, growing toward the tail. */
-function bend(x: number, time: number): number {
-	const reach = Math.max(0, (-0.1 - x) / 0.9) ** 1.6;
-	return 0.04 * reach * Math.sin(2.2 * time - 2.5 * x);
+// ---------- Body shape ----------
+
+/** Half the body's depth, from tail (0) to snout (1): deep behind the head, a blunt snout. */
+function depthAt(t: number): number {
+	if (t >= 0.7) {
+		const s = (t - 0.7) / 0.3;
+		return 0.29 * Math.sqrt(Math.max(0, 1 - s ** 2.6));
+	}
+	if (t >= 0.5) return 0.29;
+	return 0.085 + (0.29 - 0.085) * Math.sin((t / 0.5) * (Math.PI / 2)) ** 1.3;
 }
 
+type Station = { center: number; top: number; bottom: number; width: number };
+
+function station(x: number): Station {
+	const t = (x - TAIL_X) / (HEAD_X - TAIL_X);
+	const depth = depthAt(t);
+	// The snout turns up, for the betta's upturned mouth.
+	const center = MOUTH.lift * smooth(0.75, 1, t);
+	return {
+		center,
+		// The back arches a little behind the head.
+		// The forehead slopes down to the mouth.
+		top: center + depth * 0.96 * (1 - 0.18 * smooth(0.82, 1, t)) + 0.025 * Math.sin(Math.PI * Math.min(1, t / 0.85)) * smooth(0, 0.3, t),
+		bottom: center - depth * 1.06,
+		width: depth * (0.44 + 0.22 * smooth(0.25, 0.95, t))
+	};
+}
+
+const back = (x: number) => station(x).top;
+const belly = (x: number) => station(x).bottom;
+
+/** How far the body's side stands out at (x, y). */
+function sideAt(x: number, y: number): number {
+	const s = station(x);
+	const k = y > s.center ? (y - s.center) / (s.top - s.center) : (s.center - y) / (s.center - s.bottom);
+	return s.width * Math.max(0, 1 - Math.abs(k) ** SECTION) ** (1 / SECTION);
+}
+
+function bodyGeometry(): BufferGeometry {
+	const rings = 200;
+	const around = 160;
+	const positions: number[] = [];
+	const indices: number[] = [];
+	// Rings bunch up at the snout and the tail, where the shape turns fastest.
+	for (let i = 1; i < rings; i++) {
+		const x = lerp(TAIL_X, HEAD_X, 0.5 - 0.5 * Math.cos((Math.PI * i) / rings));
+		const s = station(x);
+		for (let j = 0; j < around; j++) {
+			const angle = (2 * Math.PI * j) / around;
+			const sin = Math.sin(angle);
+			const cos = Math.cos(angle);
+			const up = Math.sign(sin) * Math.abs(sin) ** (2 / SECTION);
+			const out = Math.sign(cos) * Math.abs(cos) ** (2 / SECTION);
+			positions.push(x, s.center + up * (up > 0 ? s.top - s.center : s.center - s.bottom), out * s.width);
+		}
+	}
+	const tail = positions.length / 3;
+	positions.push(TAIL_X, 0, 0);
+	const snout = tail + 1;
+	positions.push(HEAD_X, station(HEAD_X).center, 0);
+
+	const at = (i: number, j: number) => i * around + (j % around);
+	for (let i = 0; i < rings - 2; i++) {
+		for (let j = 0; j < around; j++) {
+			indices.push(at(i, j), at(i + 1, j), at(i, j + 1), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1));
+		}
+	}
+	for (let j = 0; j < around; j++) {
+		indices.push(tail, at(0, j), at(0, j + 1));
+		indices.push(snout, at(rings - 2, j + 1), at(rings - 2, j));
+	}
+	const geometry = new BufferGeometry();
+	geometry.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3));
+	geometry.setIndex(indices);
+	geometry.computeVertexNormals();
+	shapeMouth(geometry);
+	return geometry;
+}
+
+/**
+ * Sets the upper lip back behind the lower jaw, rounds out the lips on either side of the gape,
+ * and marks the jaws so the lower can drop open and the upper lift.
+ */
+function shapeMouth(geometry: BufferGeometry) {
+	const positions = geometry.getAttribute('position') as BufferAttribute;
+	const normals = geometry.getAttribute('normal') as BufferAttribute;
+	const jaw = new Float32Array(positions.count);
+	const upper = new Float32Array(positions.count);
+	for (let i = 0; i < positions.count; i++) {
+		let x = positions.getX(i);
+		if (x < MOUTH.corner - 0.04) continue;
+		const y = positions.getY(i);
+		const gap = y - gapeY(x);
+		const near = smooth(MOUTH.corner - 0.03, MOUTH.corner, x);
+		// The lips: a little fuller just either side of the gape, the lower one most.
+		const lip = near * Math.exp(-(((Math.abs(gap) - 0.009) / 0.006) ** 2)) * (gap < 0 ? 0.006 : 0.003);
+		// The upper lip sits back, so the lower jaw juts up in front of it.
+		x -= 0.022 * smooth(0.92, 1, x) * smooth(0, 0.014, gap);
+		positions.setXYZ(
+			i,
+			x + normals.getX(i) * lip,
+			y + normals.getY(i) * lip,
+			positions.getZ(i) + normals.getZ(i) * lip
+		);
+		const front = smooth(MOUTH.corner - 0.01, MOUTH.corner + 0.01, x);
+		jaw[i] = (1 - smooth(-0.004, 0.004, gap)) * front;
+		// The upper lip lifts with the snout above it, fading out up the face.
+		upper[i] = smooth(-0.004, 0.004, gap) * (1 - smooth(0.02, 0.08, gap)) * front;
+	}
+	geometry.setAttribute('aJaw', new BufferAttribute(jaw, 1));
+	geometry.setAttribute('aLip', new BufferAttribute(upper, 1));
+	geometry.computeVertexNormals();
+}
+
+// ---------- Fins ----------
+
+type FinSpec = {
+	columns: number;
+	rows: number;
+	/** The point at `u` along the fin's root and `v` out from it (0 at the root, 1 at the edge). */
+	at(u: number, v: number, out: Vector3): void;
+};
+
+/** A fin's surface, with each vertex's place on the fin and the directions along and across it. */
+function finGeometry(spec: FinSpec): BufferGeometry {
+	const { columns, rows } = spec;
+	const count = (columns + 1) * (rows + 1);
+	const positions = new Float32Array(count * 3);
+	const fin = new Float32Array(count * 2);
+	const alongU = new Float32Array(count * 3);
+	const alongV = new Float32Array(count * 3);
+	const roots = new Float32Array(count * 3);
+	const point = new Vector3();
+	const before = new Vector3();
+	const after = new Vector3();
+	const e = 1e-3;
+	for (let i = 0; i <= columns; i++) {
+		const u = i / columns;
+		for (let j = 0; j <= rows; j++) {
+			const v = j / rows;
+			const k = i * (rows + 1) + j;
+			spec.at(u, v, point);
+			point.toArray(positions, k * 3);
+			fin[k * 2] = u;
+			fin[k * 2 + 1] = v;
+			spec.at(u - e, v, before);
+			spec.at(u + e, v, after);
+			after.sub(before).divideScalar(2 * e).toArray(alongU, k * 3);
+			spec.at(u, v - e, before);
+			spec.at(u, v + e, after);
+			after.sub(before).divideScalar(2 * e).toArray(alongV, k * 3);
+			spec.at(u, 0, before);
+			before.toArray(roots, k * 3);
+		}
+	}
+	const indices: number[] = [];
+	for (let i = 0; i < columns; i++) {
+		for (let j = 0; j < rows; j++) {
+			const a = i * (rows + 1) + j;
+			const b = a + rows + 1;
+			indices.push(a, b, a + 1, b, b + 1, a + 1);
+		}
+	}
+	const geometry = new BufferGeometry();
+	geometry.setAttribute('position', new BufferAttribute(positions, 3));
+	geometry.setAttribute('aFin', new BufferAttribute(fin, 2));
+	geometry.setAttribute('aTanU', new BufferAttribute(alongU, 3));
+	geometry.setAttribute('aTanV', new BufferAttribute(alongV, 3));
+	geometry.setAttribute('aRoot', new BufferAttribute(roots, 3));
+	geometry.setIndex(indices);
+	geometry.computeVertexNormals();
+	return geometry;
+}
+
+/** How far the tail reaches at `u`, from bottom (0) to top (1). */
+function tailReach(look: BettaLook, u: number, rays: number): number {
+	const tail = look.tail;
+	const angle = (u - 0.5) * tail.spread;
+	const half = tail.spread / 2;
+	let reach = 1;
+	// A straight trailing edge between the two tips, as on a delta.
+	if (tail.straight && half < Math.PI / 2 - 0.1) reach = lerp(1, Math.cos(half) / Math.cos(angle), tail.straight);
+	reach *= 1 + tail.point * (1 - Math.abs(2 * u - 1)) ** 1.5;
+	// Round, plakat and veil tails taper toward their top and bottom rays.
+	if (tail.round) reach *= lerp(1, Math.sin(Math.PI * Math.min(1, Math.max(0, u))) ** 0.7, tail.round);
+	reach *= edgeReach(tail, u, rays);
+	// This fish's own tail: one lobe a little longer than the other, and an uneven edge.
+	reach *= (1 + tail.tilt * (2 * u - 1)) * uneven(tail.outline, u);
+	// Double tail: two lobes with a notch between them.
+	if (tail.split) reach *= 1 - tail.notch.depth * Math.exp(-(((u - tail.notch.at) / tail.notch.width) ** 2));
+	return reach * tail.length;
+}
+
+/** A crowntail's rays reach past the webbing; a rosetail's edge ripples. */
+function edgeReach(tail: TailShape, u: number, rays: number): number {
+	if (tail.edge === 'crown') {
+		// Every spike its own length.
+		const spike = Math.round(u * rays);
+		const own = 1 + tail.jag * (2 * fract(Math.sin(spike * 12.9898 + tail.shapeSeed) * 43758.5453) - 1);
+		return tail.crown + (1 - tail.crown) * own * Math.abs(Math.cos(u * rays * Math.PI)) ** 6;
+	}
+	if (tail.edge === 'rose') return 1 + 0.035 * Math.sin(u * Math.PI * tail.ruffles);
+	return 1;
+}
+
+/** A fin's edge, longer here and shorter there, the way this fish's grew. */
+function uneven(outline: Outline, u: number): number {
+	return (
+		1 +
+		outline.amount * Math.sin(u * Math.PI * outline.count + outline.phase) +
+		outline.detail * Math.sin(u * Math.PI * outline.detailCount + outline.detailPhase)
+	);
+}
+
+/**
+ * How a fin stands out of its plane: a few soft, broad folds; pleats along the rays, which fold the
+ * membrane up and down like a fan's; and a rosetail's ruffled edge.
+ */
+function folds(
+	tail: TailShape,
+	u: number,
+	v: number,
+	size: number,
+	waves: number,
+	rays: number,
+	cup: number
+): number {
+	const fold = 0.05 * size * v * v * Math.sin(u * Math.PI * waves + 0.6 + tail.outline.phase);
+	const pleat = rays ? 0.016 * tail.pleat * size * Math.max(0, v) ** 1.3 * Math.cos(Math.PI * u * rays) : 0;
+	const ruffle = tail.edge === 'rose' ? tail.ruffle * v ** 3 * Math.sin(u * Math.PI * tail.ruffles) : 0;
+	// The whole fin bows a little to one side, as fins are seldom held flat.
+	const bow = 0.09 * cup * size * v * v;
+	return fold + pleat + ruffle + bow;
+}
+
+// ---------- Eyes ----------
+
+/** An eye's surface: a dark eye with a ring of iris around the pupil, facing +z. */
+function eyeTexture(body: string): Texture {
+	const canvas = document.createElement('canvas');
+	canvas.width = 256;
+	canvas.height = 128;
+	const context = canvas.getContext('2d')!;
+	context.fillStyle = '#1b1b1f';
+	context.fillRect(0, 0, 256, 128);
+	// A sphere's +z side sits a quarter of the way across its texture.
+	const iris = context.createRadialGradient(64, 64, 10, 64, 64, 30);
+	const tint = '#' + new Color(body).lerp(new Color('#d9b45a'), 0.5).getHexString();
+	iris.addColorStop(0, tint);
+	iris.addColorStop(0.7, tint);
+	iris.addColorStop(1, '#2a2a2e');
+	context.fillStyle = iris;
+	context.beginPath();
+	context.arc(64, 64, 30, 0, Math.PI * 2);
+	context.fill();
+	context.fillStyle = '#050506';
+	context.beginPath();
+	context.arc(64, 64, 14, 0, Math.PI * 2);
+	context.fill();
+	const texture = new CanvasTexture(canvas);
+	texture.colorSpace = SRGBColorSpace;
+	return texture;
+}
+
+// ---------- The fish ----------
+
+const PATTERNS: Record<Pattern, number> = {
+	solid: 0,
+	bicolor: 1,
+	butterfly: 2,
+	marble: 3,
+	koi: 4,
+	dragon: 5,
+	mask: 6,
+	grizzle: 7
+};
+
 export function buildBetta(look: BettaLook): Betta {
-	const paint = painter(look);
 	const group = new Group();
-	const moving: Moving[] = [];
+	const seed = look.seed;
+	const shared: Uniforms = {
+		uTime: { value: 0 },
+		uSwim: { value: 0 },
+		uGape: { value: 0 },
+		uClose: { value: 0 },
+		uHinge: { value: new Vector2(MOUTH.corner, gapeY(MOUTH.corner)) },
+		uBody: { value: new Color(look.colors.body) },
+		uFins: { value: new Color(look.colors.fins) },
+		uPale: { value: new Color(look.colors.pale) },
+		uDark: { value: new Color(look.colors.dark) },
+		uPatch: { value: new Color(look.colors.patch) },
+		uPattern: { value: PATTERNS[look.pattern] },
+		uSeed: {
+			value: new Vector3(
+				((seed & 1023) / 1023) * 40,
+				(((seed >> 10) & 1023) / 1023) * 40,
+				(((seed >> 20) & 1023) / 1023) * 40
+			)
+		}
+	};
 
 	// ---------- Body ----------
-	const profile: Vector2[] = [new Vector2(0, TAIL_X)];
-	for (let i = 0; i <= 100; i++) {
-		const x = lerp(TAIL_X + 0.004, HEAD_X, i / 100);
-		profile.push(new Vector2(radius(x), x));
-	}
-	// The seam starts on the back, under the dorsal fin.
-	let bodyGeometry: BufferGeometry = new LatheGeometry(profile, 72, -Math.PI / 2);
-	bodyGeometry.deleteAttribute('uv');
-	bodyGeometry.deleteAttribute('normal');
-	bodyGeometry = mergeVertices(bodyGeometry);
-	bodyGeometry.rotateZ(-Math.PI / 2);
-	const bodyPositions = bodyGeometry.getAttribute('position') as BufferAttribute;
-	const bodyColors = new Float32Array(bodyPositions.count * 3);
-	const color = new Color();
-	for (let i = 0; i < bodyPositions.count; i++) {
-		const x = bodyPositions.getX(i);
-		let y = bodyPositions.getY(i);
-		if (y < 0) y *= BELLY;
-		const z = bodyPositions.getZ(i) * WIDTH;
-		bodyPositions.setXYZ(i, x, y, z);
-		paint(color, 'body', x, y, z, 0);
-		color.toArray(bodyColors, i * 3);
-	}
-	bodyGeometry.setAttribute('color', new BufferAttribute(bodyColors, 3));
-	bodyGeometry.computeVertexNormals();
-	const body = new Mesh(
-		bodyGeometry,
-		new MeshPhysicalMaterial({
-			vertexColors: true,
-			roughness: 0.32,
-			metalness: look.metal,
-			iridescence: look.shimmer,
-			iridescenceIOR: 1.6,
-			clearcoat: 0.5,
-			clearcoatRoughness: 0.25
-		})
-	);
+	const bodyMaterial = new MeshPhysicalMaterial({
+		roughness: 0.36,
+		metalness: look.metal,
+		iridescence: look.shimmer,
+		iridescenceIOR: 1.7,
+		clearcoat: 0.6,
+		clearcoatRoughness: 0.2
+	});
+	bodyShader(bodyMaterial, shared);
+	const body = new Mesh(bodyGeometry(), bodyMaterial);
+	body.frustumCulled = false;
 	group.add(body);
-	moving.push({ geometry: bodyGeometry, rest: bodyPositions.array.slice() as Float32Array, flutter: 0 });
 
 	// ---------- Eyes ----------
-	const eyeX = 0.8;
-	const eyeZ = radius(eyeX) * WIDTH * 0.82;
-	const iris = new MeshPhysicalMaterial({
-		color: new Color(look.colors.body).lerp(new Color('#d6b25e'), 0.55),
-		roughness: 0.3,
-		metalness: 0.3
-	});
-	const pupil = new MeshPhysicalMaterial({ color: '#08080a', roughness: 0.1, clearcoat: 1 });
+	const eyeMap = eyeTexture(look.colors.body);
+	const eyeMaterial = new MeshPhysicalMaterial({ map: eyeMap, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.05 });
+	const eyeX = 0.74;
+	const eyeY = station(eyeX).center + 0.07;
+	const eyeRadius = 0.052;
 	for (const side of [1, -1]) {
-		const ring = new Mesh(new SphereGeometry(0.052, 24, 16), iris);
-		ring.position.set(eyeX, 0.055, side * eyeZ);
-		const dot = new Mesh(new SphereGeometry(0.036, 20, 14), pupil);
-		dot.position.set(eyeX + 0.004, 0.055, side * (eyeZ + 0.024));
-		group.add(ring, dot);
+		const eye = new Mesh(new SphereGeometry(eyeRadius, 32, 24), eyeMaterial);
+		eye.position.set(eyeX, eyeY, side * (sideAt(eyeX, eyeY) - eyeRadius * 0.35));
+		if (side < 0) eye.rotation.y = Math.PI;
+		group.add(eye);
 	}
 
 	// ---------- Fins ----------
-	const finMaterial = new MeshPhysicalMaterial({
-		vertexColors: true,
-		side: DoubleSide,
-		transparent: true,
-		roughness: 0.42,
-		iridescence: look.shimmer * 0.8,
-		iridescenceIOR: 1.5,
-		sheen: 0.2,
-		sheenRoughness: 0.6,
-		sheenColor: new Color(look.colors.fins)
-	});
-	const addFin = (spec: FinSpec) => {
-		const built = membrane(spec, paint);
-		group.add(new Mesh(built.geometry, finMaterial));
-		moving.push(built);
+	const finScale = look.tail.length;
+	// Every fish's fins are worn a little differently: some barely, some quite ragged.
+	const wear = 0.6 + 0.6 * (((seed >>> 7) % 100) / 100);
+	const addFin = (
+		spec: FinSpec,
+		options: {
+			rays: number;
+			flutter: number;
+			order: number;
+			opacity?: number;
+			tips?: boolean;
+			clear?: number;
+			bend?: number;
+			branches?: number;
+			scallop?: number;
+			/** How worn the fin is, before the fish's own wear: 1 for the tail, less for sheltered fins. */
+			wear?: number;
+			/** Folding: how far the fin turns about its root, fans in, and pleats as it closes. */
+			foldC?: number;
+			foldU?: number;
+			pleat?: number;
+			seed?: number;
+		}
+	) => {
+		const material = new MeshPhysicalMaterial({
+			side: DoubleSide,
+			transparent: true,
+			depthWrite: false,
+			// Wet, so a little glossy.
+			roughness: 0.38,
+			clearcoat: 0.35,
+			clearcoatRoughness: 0.3,
+			iridescence: look.shimmer * 0.7,
+			iridescenceIOR: 1.5,
+			sheen: 0.25,
+			sheenRoughness: 0.6,
+			sheenColor: new Color(look.colors.fins)
+		});
+		finShader(material, {
+			...shared,
+			uRays: { value: options.rays },
+			uBranches: { value: options.branches ?? 0 },
+			uScallop: { value: options.scallop ?? 0.025 },
+			uFlutter: { value: options.flutter },
+			uPhase: { value: options.order * 1.3 },
+			uBendWeight: { value: options.bend ?? 1 },
+			uOpacity: { value: (options.opacity ?? 1) * (look.pattern === 'bicolor' ? 0.8 : 1) },
+			uTips: { value: options.tips ? 1 : 0 },
+			uClear: { value: options.clear ?? 0 },
+			uWear: { value: (options.wear ?? 0) * wear },
+			uFinSeed: { value: options.seed ?? options.order },
+			uFoldC: { value: options.foldC ?? 0 },
+			uFoldU: { value: options.foldU ?? 0 },
+			uPleat: { value: options.pleat ?? 0 }
+		});
+		const mesh = new Mesh(finGeometry(spec), material);
+		mesh.frustumCulled = false;
+		mesh.renderOrder = options.order;
+		group.add(mesh);
+		return mesh;
 	};
 
-	// The tail: a fan of rays from the end of the body.
+	// The tail: rays fanning out from the end of the body. Its top and bottom rays start along the
+	// body and curve up and down into place, so its front edge is a curve rather than a line.
 	const tail = look.tail;
-	const tailRays = Math.round((14 * tail.spread) / Math.PI);
-	addFin({
-		columns: 120,
-		rows: 28,
-		rays: tailRays,
-		flutter: 0.05,
-		at(u, v, out) {
-			const angle = (u - 0.5) * tail.spread - tail.droop;
-			const reach = tailReach(look, u, tailRays) * v;
-			out.set(
-				TAIL_X + 0.05 - Math.cos(angle) * reach,
-				lerp(-PEDUNCLE, PEDUNCLE, u) * 0.9 + Math.sin(angle) * reach,
-				ruffle(tail.edge, u, v)
-			);
-		}
-	});
-
-	// The dorsal fin, along the back and raked toward the tail.
-	const dorsal = look.dorsal;
-	const dorsalFrom = -0.55 + dorsal.length;
-	const dorsalRays = Math.round(10 * dorsal.length);
-	addFin({
-		columns: 64,
-		rows: 20,
-		rays: dorsalRays,
-		flutter: 0.035,
-		at(u, v, out) {
-			const x = lerp(dorsalFrom, -0.55, u);
-			const rake = 0.55 + 0.3 * u;
-			const height =
-				dorsal.height *
-				(0.22 + 0.78 * Math.sin((Math.PI / 2) * Math.min(1, u / 0.75)) ** 0.8) *
-				(1 - 0.25 * smooth(0.85, 1, u)) *
-				edgeReach(tail.edge, u, dorsalRays);
-			out.set(x - Math.sin(rake) * height * v, back(x) - 0.02 + Math.cos(rake) * height * v, 0.006 + ruffle(tail.edge, u, v));
-		}
-	});
+	const tailRays = tail.rays;
+	addFin(
+		{
+			columns: 240,
+			rows: 64,
+			at(u, v, out) {
+				const outer = Math.abs(2 * u - 1) ** 4;
+				const rootX = TAIL_X + 0.05 + 0.1 * outer;
+				const rootY = lerp(lerp(-0.075, 0.075, u), u > 0.5 ? back(rootX) - 0.012 : belly(rootX) + 0.012, outer);
+				const angle = ((u - 0.5) * tail.spread - tail.droop) * lerp(0.55, 1, Math.max(0, v));
+				const reach = tailReach(look, u, tailRays);
+				out.set(
+					rootX - Math.cos(angle) * reach * v,
+					rootY + Math.sin(angle) * reach * v,
+					folds(tail, u, v, reach, 3, tailRays, tail.cup)
+				);
+			}
+		},
+		{
+			rays: tailRays,
+			flutter: 0.06 * finScale,
+			order: 1,
+			branches: tail.branching,
+			// Finely split rays leave only a shallow dip between their tips.
+				scallop: tail.edge === 'crown' ? 0.06 : 0.04 / (1 + tail.branching),
+				wear: 1,
+				foldU: -0.9,
+				pleat: 0.03 * finScale
+			}
+	);
 
 	// The anal fin, along the belly and deepest at the back.
 	const anal = look.anal;
-	addFin({
-		columns: 72,
-		rows: 20,
-		rays: 14,
-		flutter: 0.035,
-		at(u, v, out) {
-			const x = lerp(0.3, -0.92, u);
-			const rake = 0.35 + 0.45 * u;
-			const depth =
-				anal.depth * (0.3 + 0.7 * u ** 0.7) * (1 - 0.2 * smooth(0.9, 1, u)) * edgeReach(tail.edge, u, 14);
-			out.set(x - Math.sin(rake) * depth * v, belly(x) + 0.02 - Math.cos(rake) * depth * v, -0.006 + ruffle(tail.edge, u, v));
-		}
-	});
-
-	// Two thin ventral fins hanging under the chest, splaying outward.
-	const ventral = look.ventral.length;
-	for (const side of [1, -1]) {
-		addFin({
-			columns: 6,
-			rows: 16,
-			rays: 0,
-			flutter: 0.06,
+	addFin(
+		{
+			columns: 140,
+			rows: 40,
 			at(u, v, out) {
-				const y = belly(0.4) + 0.03;
-				const rootX = lerp(0.45, 0.36, u);
+				const x = lerp(0.32, -0.9, u);
+				const rake = 0.35 + 0.45 * u;
+				const depth =
+					anal.depth *
+					(0.3 + 0.7 * Math.max(0, u) ** 0.7) *
+					(1 - 0.2 * smooth(0.9, 1, u)) *
+					lerp(1, anal.rear, Math.max(0, u)) *
+					edgeReach(tail, u, 14) *
+					uneven(anal.outline, u);
 				out.set(
-					lerp(rootX, 0.4 - 0.4 * ventral, v) - 0.1 * v * v,
-					y - Math.cos(0.45) * ventral * v,
-					side * (radius(0.4) * WIDTH * 0.5 + 0.14 * v)
+					x - Math.sin(rake) * depth * v - 0.08 * depth * v * v,
+					belly(x) + 0.015 - Math.cos(rake) * depth * v,
+					-0.004 + folds(tail, u, v, depth, 2.5, 14, anal.cup)
 				);
 			}
-		});
+		},
+		{
+			rays: 14,
+			flutter: 0.04 * finScale,
+				order: 2,
+				branches: Math.min(2, tail.branching),
+				scallop: tail.edge === 'crown' ? 0.06 : 0.025,
+				wear: 0.8,
+				foldC: -0.2,
+				pleat: 0.025 * anal.depth
+			}
+	);
+
+	// The dorsal fin, from mid-back, raked toward the tail.
+	const dorsal = look.dorsal;
+	const dorsalFrom = -0.62 + dorsal.length;
+	const dorsalRays = Math.round(10 * dorsal.length);
+	addFin(
+		{
+			columns: 120,
+			rows: 40,
+			at(u, v, out) {
+				const x = lerp(dorsalFrom, -0.62, u);
+				const rake = 0.55 + dorsal.rake + 0.3 * u;
+				const height =
+					dorsal.height *
+					(0.22 + 0.78 * Math.sin((Math.PI / 2) * Math.min(1, Math.max(0, u) / 0.75)) ** 0.8) *
+					(1 - 0.25 * smooth(0.85, 1, u)) *
+					lerp(1, dorsal.rear, smooth(0.55, 1, u)) *
+					edgeReach(tail, u, dorsalRays) *
+					uneven(dorsal.outline, u);
+				out.set(
+					x - Math.sin(rake) * height * v - 0.08 * height * v * v,
+					back(x) - 0.015 + Math.cos(rake) * height * v,
+					0.004 + folds(tail, u, v, height, 2, dorsalRays, dorsal.cup)
+				);
+			}
+		},
+		{
+			rays: dorsalRays,
+			flutter: 0.04 * finScale,
+				order: 3,
+				branches: Math.min(2, tail.branching),
+				scallop: tail.edge === 'crown' ? 0.06 : 0.025,
+				wear: 0.8,
+				foldC: 0.28,
+				pleat: 0.025 * dorsal.height
+			}
+	);
+
+	// Two long, thin ventral fins under the chest, splaying outward, often pale at the tips.
+	const ventral = look.ventral.length;
+	const ventralX = 0.44;
+	const ventralY = belly(ventralX) + 0.03;
+	for (const side of [1, -1]) {
+		addFin(
+			{
+				columns: 6,
+				rows: 24,
+				at(u, v, out) {
+					const rootX = lerp(ventralX + 0.04, ventralX - 0.04, u);
+					const tipX = ventralX - 0.4 * ventral + (rootX - ventralX) * 0.25;
+					out.set(
+						lerp(rootX, tipX, v) - 0.1 * ventral * v * v,
+						ventralY - Math.cos(0.45) * ventral * v,
+						side * (station(ventralX).width * 0.45 + look.ventral.splay * v)
+					);
+				}
+			},
+			{ rays: 1, flutter: 0.05, order: 4, tips: true, bend: 0, scallop: 0, wear: 0.25, foldC: -0.3, seed: 4 + side * 0.37 }
+		);
 	}
 
 	// Two small, clear pectoral fins behind the gills, beating.
 	const pectorals: Mesh[] = [];
+	const pectoralX = 0.5;
+	const pectoralY = station(pectoralX).center - 0.06;
 	for (const side of [1, -1]) {
-		const built = membrane(
+		const fin = addFin(
 			{
-				columns: 20,
-				rows: 8,
-				rays: 0,
-				flutter: 0,
-				opacity: 0.22,
+				columns: 24,
+				rows: 12,
 				at(u, v, out) {
-					const angle = lerp(-0.9, 0.9, u);
-					out.set(-Math.cos(angle) * 0.2 * v, Math.sin(angle) * 0.16 * v, 0);
+					const angle = lerp(-1, 1, u);
+					out.set(
+						-Math.cos(angle) * 0.2 * v,
+						lerp(-0.025, 0.025, u) + Math.sin(angle) * 0.15 * v,
+						0.015 * v * v * Math.sin(Math.PI * u)
+					);
 				}
 			},
-			paint
+			{ rays: 8, flutter: 0.02, order: 5, opacity: 0.3, clear: 0.35, bend: 0, branches: 1, scallop: 0.02 }
 		);
-		const fin = new Mesh(built.geometry, finMaterial);
-		fin.position.set(0.52, -0.06, side * radius(0.52) * WIDTH * 0.85);
+		fin.position.set(pectoralX, pectoralY, side * sideAt(pectoralX, pectoralY) * 0.95);
 		fin.rotation.y = side * 0.9;
 		fin.userData.side = side;
 		pectorals.push(fin);
-		group.add(fin);
 	}
 
 	// Centered, so the fish turns about its middle.
@@ -257,27 +601,24 @@ export function buildBetta(look: BettaLook): Betta {
 		group: pivot,
 		size,
 		pose(time) {
-			for (const part of moving) {
-				const positions = part.geometry.getAttribute('position') as BufferAttribute;
-				const array = positions.array as Float32Array;
-				const reach = part.reach;
-				for (let i = 0; i < positions.count; i++) {
-					const x = part.rest[i * 3];
-					let z = part.rest[i * 3 + 2];
-					if (time !== null) {
-						z += bend(x, time);
-						if (reach) z += part.flutter * reach[i] ** 1.5 * Math.sin(3.1 * time - 4 * reach[i] + 1.5 * x);
-					}
-					array[i * 3 + 2] = z;
-				}
-				positions.needsUpdate = true;
-				if (part.flutter) part.geometry.computeVertexNormals();
-			}
+			const swimming = time !== null;
+			const t = time ?? 0;
+			shared.uTime.value = t;
+			shared.uSwim.value = swimming ? 1 : 0;
+			// Every so often it opens its mouth, as if to gulp air at the surface.
+			const beat = t % 9;
+			shared.uGape.value = swimming ? smooth(0, 0.25, beat) * (1 - smooth(1, 1.4, beat)) : 0;
+			// Now and then it relaxes its fins, folding them in, then spreads them wide again.
+			shared.uClose.value = swimming ? 0.7 * smooth(0.25, 0.75, 0.5 + 0.5 * Math.sin(0.28 * t - 1.2)) : 0;
+			// Pectorals beat quickly, a little out of step with each other.
 			for (const fin of pectorals) {
-				fin.rotation.y = fin.userData.side * (0.9 + (time === null ? 0 : 0.25 * Math.sin(7 * time)));
+				const side = fin.userData.side as number;
+				fin.rotation.y = side * (0.9 + (swimming ? 0.28 * Math.sin(7 * t + (side > 0 ? 0 : 0.9)) : 0));
 			}
-			pivot.rotation.y = time === null ? 0 : 0.35 * Math.sin(0.35 * time);
-			pivot.position.y = time === null ? 0 : 0.03 * Math.sin(0.9 * time);
+			// Hovering: a slow turn, a gentle pitch and a bob.
+			pivot.rotation.y = swimming ? 0.32 * Math.sin(0.27 * t) : 0;
+			pivot.rotation.z = swimming ? 0.035 * Math.sin(0.43 * t + 1) : 0;
+			pivot.position.y = swimming ? 0.03 * Math.sin(0.8 * t) : 0;
 		},
 		dispose() {
 			const materials = new Set<Material>();
@@ -288,167 +629,7 @@ export function buildBetta(look: BettaLook): Betta {
 				}
 			});
 			for (const material of materials) material.dispose();
+			eyeMap.dispose();
 		}
 	};
-}
-
-// ---------- Fins ----------
-
-type FinSpec = {
-	columns: number;
-	rows: number;
-	/** How many rays show as darker lines across the fin. */
-	rays: number;
-	/** How far the fin ripples at its edge. */
-	flutter: number;
-	opacity?: number;
-	/** The point at `u` along the fin's root and `v` out from it (0 at the root, 1 at the edge). */
-	at(u: number, v: number, out: Vector3): void;
-};
-
-type Moving = {
-	geometry: BufferGeometry;
-	rest: Float32Array;
-	flutter: number;
-	/** Each vertex's distance out from the root, 0 to 1. */
-	reach?: Float32Array;
-};
-
-function membrane(spec: FinSpec, paint: Paint): Moving {
-	const { columns, rows } = spec;
-	const count = (columns + 1) * (rows + 1);
-	const positions = new Float32Array(count * 3);
-	const colors = new Float32Array(count * 4);
-	const reach = new Float32Array(count);
-	const point = new Vector3();
-	const color = new Color();
-	for (let i = 0; i <= columns; i++) {
-		const u = i / columns;
-		// Rays: thin, slightly darker lines fanning out to the edge.
-		const ray = spec.rays ? Math.abs(Math.cos(u * spec.rays * Math.PI)) ** 12 : 0;
-		for (let j = 0; j <= rows; j++) {
-			const v = j / rows;
-			const k = i * (rows + 1) + j;
-			spec.at(u, v, point);
-			point.toArray(positions, k * 3);
-			paint(color, 'fin', point.x, point.y, point.z, v);
-			color.multiplyScalar(1 - 0.16 * ray * v);
-			color.toArray(colors, k * 4);
-			colors[k * 4 + 3] = spec.opacity ?? 0.97 - 0.1 * v;
-			reach[k] = v;
-		}
-	}
-	const indices: number[] = [];
-	for (let i = 0; i < columns; i++) {
-		for (let j = 0; j < rows; j++) {
-			const a = i * (rows + 1) + j;
-			const b = a + rows + 1;
-			indices.push(a, b, a + 1, b, b + 1, a + 1);
-		}
-	}
-	const geometry = new BufferGeometry();
-	geometry.setAttribute('position', new BufferAttribute(positions, 3));
-	geometry.setAttribute('color', new BufferAttribute(colors, 4));
-	geometry.setIndex(indices);
-	geometry.computeVertexNormals();
-	return { geometry, rest: positions.slice(), flutter: spec.flutter, reach };
-}
-
-/** How far the tail reaches at `u`, from bottom (0) to top (1). */
-function tailReach(look: BettaLook, u: number, rays: number): number {
-	const tail = look.tail;
-	const angle = (u - 0.5) * tail.spread;
-	const half = tail.spread / 2;
-	let reach = 1;
-	// A straight trailing edge between the two tips, as on a delta.
-	if (tail.straight && half < Math.PI / 2 - 0.1) reach = lerp(1, Math.cos(half) / Math.cos(angle), tail.straight);
-	reach *= 1 + tail.point * (1 - Math.abs(2 * u - 1)) ** 1.5;
-	// Round, plakat and veil tails taper toward their top and bottom rays.
-	if (tail.round) reach *= lerp(1, Math.sin(Math.PI * u) ** 0.7, tail.round);
-	reach *= edgeReach(tail.edge, u, rays);
-	// Double tail: two lobes with a notch between them.
-	if (tail.split) reach *= 1 - 0.55 * Math.exp(-(((u - 0.5) / 0.07) ** 2));
-	return reach * tail.length;
-}
-
-/** A crowntail's rays reach past the webbing; a rosetail's edge ripples. */
-function edgeReach(edge: FinEdge, u: number, rays: number): number {
-	if (edge === 'crown') return 0.62 + 0.38 * Math.abs(Math.cos(u * rays * Math.PI)) ** 6;
-	if (edge === 'rose') return 1 + 0.04 * Math.sin(u * Math.PI * 26);
-	return 1;
-}
-
-/** A rosetail's overlapping rays fold its edge in and out. */
-function ruffle(edge: FinEdge, u: number, v: number): number {
-	return edge === 'rose' ? 0.045 * v ** 3 * Math.sin(u * Math.PI * 26) : 0;
-}
-
-// ---------- Color ----------
-
-type Paint = (out: Color, part: 'body' | 'fin', x: number, y: number, z: number, v: number) => void;
-
-function painter(look: BettaLook): Paint {
-	const body = new Color(look.colors.body);
-	const fins = new Color(look.colors.fins);
-	const pale = new Color(look.colors.pale);
-	const dark = new Color(look.colors.dark);
-	const patch = new Color(look.colors.patch);
-	const patches = noise(look.seed);
-	const spots = noise(look.seed ^ 0x5bd1e995);
-
-	return (out, part, x, y, z, v) => {
-		const base = part === 'body' ? body : fins;
-		out.copy(base);
-		switch (look.pattern) {
-			case 'butterfly':
-				// A clear band between the colored base of each fin and its edge.
-				if (part === 'fin') out.lerp(pale, smooth(0.5, 0.62, v));
-				break;
-			case 'marble':
-				out.copy(pale).lerp(base, smooth(0.42, 0.6, patches(x * 3.6, y * 3.6, z * 3.6)));
-				break;
-			case 'koi':
-				out.copy(pale);
-				out.lerp(patch, smooth(0.46, 0.6, patches(x * 3.2, y * 3.2, z * 3.2)));
-				out.lerp(dark, smooth(0.58, 0.68, spots(x * 4, y * 4, z * 4)));
-				break;
-			case 'dragon':
-				// Thick, silvery scales over the body.
-				if (part === 'body') out.lerp(pale, 0.6 + 0.35 * (spots(x * 14, y * 14, z * 14) - 0.5));
-				break;
-			case 'grizzle':
-				out.lerp(pale, 0.8 * smooth(0.55, 0.72, spots(x * 7, y * 7, z * 7)));
-				break;
-		}
-		// Most bettas have a darker face; a mask carries the body color over it.
-		if (part === 'body' && look.pattern !== 'mask' && look.pattern !== 'dragon') {
-			out.lerp(dark, 0.35 * smooth(0.55, 0.95, x));
-		}
-	};
-}
-
-/** Smooth 3D value noise in 0 to 1, the same for the same seed. */
-function noise(seed: number): (x: number, y: number, z: number) => number {
-	const hash = (x: number, y: number, z: number) => {
-		let n = Math.imul(x, 0x27d4eb2d) ^ Math.imul(y, 0x165667b1) ^ Math.imul(z, 0x1b873593) ^ seed;
-		n = Math.imul(n ^ (n >>> 15), 0x85ebca6b);
-		n = Math.imul(n ^ (n >>> 13), 0xc2b2ae35);
-		return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
-	};
-	const fade = (t: number) => t * t * (3 - 2 * t);
-	const value = (x: number, y: number, z: number) => {
-		const xi = Math.floor(x);
-		const yi = Math.floor(y);
-		const zi = Math.floor(z);
-		const xf = fade(x - xi);
-		const yf = fade(y - yi);
-		const zf = fade(z - zi);
-		const corner = (dx: number, dy: number, dz: number) => hash(xi + dx, yi + dy, zi + dz);
-		return lerp(
-			lerp(lerp(corner(0, 0, 0), corner(1, 0, 0), xf), lerp(corner(0, 1, 0), corner(1, 1, 0), xf), yf),
-			lerp(lerp(corner(0, 0, 1), corner(1, 0, 1), xf), lerp(corner(0, 1, 1), corner(1, 1, 1), xf), yf),
-			zf
-		);
-	};
-	return (x, y, z) => 0.65 * value(x, y, z) + 0.35 * value(x * 2.1 + 17.3, y * 2.1 + 3.1, z * 2.1 + 9.7);
 }

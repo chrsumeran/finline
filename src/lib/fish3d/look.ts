@@ -17,6 +17,19 @@ export type Pattern = 'solid' | 'bicolor' | 'butterfly' | 'marble' | 'koi' | 'dr
 /** The outline of a fin's outer edge. */
 export type FinEdge = 'smooth' | 'crown' | 'rose';
 
+/**
+ * How a fin's edge wanders, different for every fish: a few broad lobes, and a finer waviness on
+ * top. No two fins are the same.
+ */
+export type Outline = {
+	amount: number;
+	count: number;
+	phase: number;
+	detail: number;
+	detailCount: number;
+	detailPhase: number;
+};
+
 export type TailShape = {
 	/** How far the tail fans out, in radians: π is a halfmoon's half circle. */
 	spread: number;
@@ -28,8 +41,30 @@ export type TailShape = {
 	point: number;
 	/** 0 keeps the top and bottom rays full length; 1 tapers them, for a rounded or pointed tail. */
 	round: number;
+	/** How many times each ray splits toward the edge: a show halfmoon's rays split three times. */
+	branching: number;
 	/** How far the tail hangs down, in radians, as a veiltail's does. */
 	droop: number;
+	/** Which lobe is longer: positive for the top, negative for the bottom. */
+	tilt: number;
+	outline: Outline;
+	/** Primary rays, before they split. */
+	rays: number;
+	/** How much webbing a crowntail keeps between its rays, 0 to 1. */
+	crown: number;
+	/** How deeply a rosetail's edge ruffles, and how many ruffles run along it. */
+	ruffle: number;
+	ruffles: number;
+	/** How unevenly a crowntail's spikes reach out: 0 all alike. */
+	jag: number;
+	/** A double tail's notch: how deep, how wide, and where, from bottom (0) to top (1). */
+	notch: { depth: number; width: number; at: number };
+	/** Picks each crowntail spike's own length. */
+	shapeSeed: number;
+	/** How deeply this fish's fins pleat along their rays: some lie flat, some are deeply folded. */
+	pleat: number;
+	/** How far the tail bows to one side, -1 to 1. */
+	cup: number;
 	edge: FinEdge;
 	/** Double tail: two lobes with a notch between them. */
 	split: boolean;
@@ -53,12 +88,15 @@ export type BettaLook = {
 	/** Metalness, 0 to 1: copper and dragon scales. */
 	metal: number;
 	tail: TailShape;
-	/** The fin along the back: its height and how far it runs. */
-	dorsal: { height: number; length: number };
-	/** The fin along the belly, down to the tail. */
-	anal: { depth: number };
-	/** The two thin fins under the chest. */
-	ventral: { length: number };
+	/**
+	 * The fin along the back: its height, how far it runs, how far it leans back, how far its back
+	 * corner reaches, and how it bows.
+	 */
+	dorsal: { height: number; length: number; rake: number; rear: number; cup: number; outline: Outline };
+	/** The fin along the belly, down to the tail: how deep, how far its back reaches, how it bows. */
+	anal: { depth: number; rear: number; cup: number; outline: Outline };
+	/** The two thin fins under the chest: how long, and how far they splay. */
+	ventral: { length: number; splay: number };
 };
 
 type Palette = { body: string; fins: string; shimmer: number; metal: number };
@@ -84,23 +122,60 @@ const PALE = '#f2eee6';
 const DARK = '#17171c';
 const KOI_PATCH = '#dc4f1d';
 
-type Tail = Omit<TailShape, 'split' | 'edge' | 'round'> & { edge?: FinEdge; round?: number; plakat?: boolean };
+/**
+ * A tail type, with the range each fish of that type falls in: how far it fans out (a fraction of
+ * a half circle), and for some types how straight, pointed or drooping it is.
+ */
+type Tail = {
+	spread: [number, number];
+	length: number;
+	straight: number | [number, number];
+	point: number | [number, number];
+	droop: number | [number, number];
+	branching: number;
+	round?: number;
+	edge?: FinEdge;
+	plakat?: boolean;
+	/** Positive: the top lobe tends to be longer; negative: the bottom. */
+	lean?: number;
+};
 
 const π = Math.PI;
 const TAILS: Record<string, Tail> = {
-	halfmoon: { spread: π, length: 1.05, straight: 0, point: 0, droop: 0 },
-	super_delta: { spread: 0.8 * π, length: 1, straight: 0, point: 0, droop: 0 },
-	delta: { spread: 0.55 * π, length: 1.1, straight: 0.85, point: 0, droop: 0 },
-	veiltail: { spread: 0.55 * π, length: 1.25, straight: 0, point: 0.6, droop: 0.45, round: 0.9 },
-	crowntail: { spread: 0.85 * π, length: 1.05, straight: 0, point: 0, droop: 0, edge: 'crown' },
-	rosetail: { spread: 1.08 * π, length: 1.05, straight: 0, point: 0, droop: 0, edge: 'rose' },
-	round: { spread: 0.6 * π, length: 0.8, straight: 0, point: 0, droop: 0, round: 0.6 },
-	plakat: { spread: 0.5 * π, length: 0.55, straight: 0, point: 0.25, droop: 0, round: 0.7, plakat: true },
-	halfmoon_plakat: { spread: π, length: 0.5, straight: 0, point: 0, droop: 0, plakat: true }
+	// A halfmoon spreads to about a half circle; a few go past it.
+	halfmoon: { spread: [0.9, 1.1], length: 1.05, straight: 0, point: 0, droop: 0, branching: 3 },
+	super_delta: { spread: [0.68, 0.92], length: 1, straight: [0, 0.5], point: 0, droop: 0, branching: 2 },
+	delta: { spread: [0.42, 0.65], length: 1.1, straight: [0.55, 1], point: 0, droop: 0, branching: 2 },
+	veiltail: {
+		spread: [0.4, 0.7],
+		length: 1.25,
+		straight: 0,
+		point: [0.35, 0.85],
+		droop: [0.25, 0.7],
+		round: 0.9,
+		branching: 1,
+		lean: -1
+	},
+	// A crowntail's rays run out past the webbing mostly unsplit.
+	crowntail: { spread: [0.7, 1.05], length: 1.05, straight: 0, point: 0, droop: 0, edge: 'crown', branching: 1 },
+	// A rosetail's rays split so often that its edge ruffles.
+	rosetail: { spread: [1, 1.18], length: 1.05, straight: 0, point: 0, droop: 0, edge: 'rose', branching: 3 },
+	round: { spread: [0.45, 0.75], length: 0.8, straight: 0, point: [0, 0.25], droop: 0, round: 0.6, branching: 1 },
+	plakat: {
+		spread: [0.38, 0.65],
+		length: 0.55,
+		straight: 0,
+		point: [0.05, 0.45],
+		droop: 0,
+		round: 0.7,
+		plakat: true,
+		branching: 1
+	},
+	halfmoon_plakat: { spread: [0.88, 1.08], length: 0.5, straight: 0, point: 0, droop: 0, plakat: true, branching: 2 }
 };
 
 /** No tail type set: something between a delta and a round tail. */
-const PLAIN_TAIL: Tail = { spread: 0.6 * π, length: 0.85, straight: 0.2, point: 0.1, droop: 0 };
+const PLAIN_TAIL: Tail = { spread: [0.45, 0.75], length: 0.85, straight: 0.2, point: 0.1, droop: 0, branching: 2 };
 
 const PATTERNS: readonly Pattern[] = ['solid', 'bicolor', 'butterfly', 'marble', 'koi', 'dragon', 'mask', 'grizzle'];
 
@@ -126,27 +201,69 @@ export function bettaLook(traits: BettaTraits, seed = ''): BettaLook {
 	let finColor = palette.fins;
 	if (pattern === 'bicolor') finColor = contrast(palette.body);
 
+	// Each fish's fins are its own, within what its tail type allows. Always drawn in the same
+	// order, so the same fish always gets the same fins.
+	const number = hash(seed);
+	const random = randomFrom(number);
+	const within = (range: number | [number, number]) =>
+		typeof range === 'number' ? range : range[0] + (range[1] - range[0]) * random();
+	const around = (value: number, by: number) => value * (1 + by * (2 * random() - 1));
+	const between = (low: number, high: number) => low + (high - low) * random();
+	const outline = (most: number): Outline => ({
+		amount: between(0.2, 1) * most,
+		count: 2 + Math.floor(random() * 4),
+		phase: random() * 2 * π,
+		detail: between(0, 0.04),
+		detailCount: 7 + Math.floor(random() * 7),
+		detailPhase: random() * 2 * π
+	});
+	const spread = within(tail.spread) * π;
+	// Which lobe is longer, and by how much: often clearly.
+	const tilt = between(-0.16, 0.16) + 0.06 * (tail.lean ?? 0);
+	// Crisp corners or rounded ones, and a flat, bulging or slightly dipped edge.
+	const corners = tail.edge === 'crown' ? 0 : 0.45 * random() ** 1.5;
+
 	return {
-		seed: hash(seed),
+		seed: number,
 		colors: { body: palette.body, fins: finColor, pale: PALE, dark: DARK, patch: KOI_PATCH },
 		pattern,
 		shimmer: palette.shimmer,
 		metal: pattern === 'dragon' ? Math.max(palette.metal, 0.35) : palette.metal,
 		tail: {
 			// A double tail fans wider, as its two lobes spread apart.
-			spread: split ? Math.min(tail.spread * 1.12, 1.15 * π) : tail.spread,
-			length: Math.max(0.42, tail.length * finScale),
-			straight: tail.straight,
-			point: tail.point,
-			droop: tail.droop,
-			round: tail.round ?? 0,
+			spread: split ? Math.min(spread * 1.12, 1.15 * π) : spread,
+			length: Math.max(0.42, around(tail.length, 0.15) * finScale),
+			straight: within(tail.straight),
+			point: within(tail.point) + between(-0.12, 0.2),
+			// Tails without a droop of their own are still held a little up or down.
+			droop: typeof tail.droop === 'number' ? tail.droop + 0.05 * (2 * random() - 1) : within(tail.droop),
+			round: Math.min(1, (tail.round ?? 0) + corners),
+			tilt,
+			outline: outline(0.12),
+			rays: Math.round((14 * spread) / π) + Math.floor(random() * 3) - 1,
+			crown: between(0.4, 0.75),
+			ruffle: between(0.02, 0.06),
+			ruffles: 20 + Math.floor(random() * 13),
+			jag: between(0.15, 0.5),
+			notch: { depth: between(0.35, 0.75), width: between(0.05, 0.1), at: between(0.42, 0.58) },
+			shapeSeed: random() * 1000,
+			pleat: between(0.5, 1.9),
+			cup: between(-1, 1),
+			branching: tail.branching,
 			edge: tail.edge ?? 'smooth',
 			split
 		},
 		// A double tail's dorsal is as broad as its anal fin.
-		dorsal: { height: 0.62 * fins * (split ? 1.15 : 1), length: split ? 1 : 0.62 },
-		anal: { depth: 0.6 * fins },
-		ventral: { length: 0.62 * fins }
+		dorsal: {
+			height: around(0.62 * fins * (split ? 1.15 : 1), 0.25),
+			length: (split ? 0.95 : 0.6) + between(-0.12, 0.12),
+			rake: between(-0.25, 0.25),
+			rear: between(0.8, 1.35),
+			cup: between(-1, 1),
+			outline: outline(0.12)
+		},
+		anal: { depth: around(0.6 * fins, 0.22), rear: between(0.75, 1.35), cup: between(-1, 1), outline: outline(0.12) },
+		ventral: { length: around(0.62 * fins, 0.3), splay: between(0.06, 0.2) }
 	};
 }
 
@@ -163,7 +280,18 @@ function rgb(hex: string): [number, number, number] {
 	return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-/** The same fish always gets the same marble patches: FNV-1a of its id. */
+/** Mulberry32: a small, fast random number generator that gives the same numbers for a seed. */
+function randomFrom(seed: number): () => number {
+	let state = seed || 1;
+	return () => {
+		state = (state + 0x6d2b79f5) | 0;
+		let t = Math.imul(state ^ (state >>> 15), 1 | state);
+		t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+	};
+}
+
+/** The same fish always gets the same marble patches and fins: FNV-1a of its id. */
 function hash(text: string): number {
 	let h = 0x811c9dc5;
 	for (let i = 0; i < text.length; i++) {

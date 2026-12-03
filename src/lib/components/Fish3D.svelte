@@ -63,12 +63,14 @@
 	$effect(() => view?.setReducedMotion(prefersReducedMotion.current));
 </script>
 
-<!-- The same grey frame as a photo, so a 3D fish and a photo can take each other's place. -->
+<!-- The same grey frame as a photo, so a 3D fish and a photo can take each other's place, shaded a
+     little toward its edges like a studio backdrop, so white fins and white fish still show. -->
 <div
 	bind:this={frame}
 	data-slot="fish-3d"
 	role="img"
 	aria-label={label}
+	style:background="radial-gradient(ellipse at 50% 45%, color-mix(in oklab, var(--muted), black 3%) 25%, color-mix(in oklab, var(--muted), black 16%))"
 	class={cn(
 		'relative flex items-center justify-center overflow-hidden bg-muted text-muted-foreground after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:shadow-[inset_0_0_0_1px_var(--photo-ring)]',
 		className
