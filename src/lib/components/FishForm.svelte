@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { enhance } from '$app/forms';
+	import Fish3D from './Fish3D.svelte';
 	import FishLoader from './FishLoader.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
@@ -11,7 +12,7 @@
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import ChoiceGroup from '#lib/components/ChoiceGroup.svelte';
 	import { SEXES, STATUSES, type FishFormErrors, type FishFormValues } from '#lib/fish.js';
-	import { TRAIT_KINDS, TRAITS } from '#lib/traits.js';
+	import { TRAIT_KINDS, TRAITS, type TraitKind } from '#lib/traits.js';
 
 	let {
 		values,
@@ -21,7 +22,8 @@
 		cancelHref,
 		showStatus = false,
 		spawns,
-		message
+		message,
+		seed
 	}: {
 		values: FishFormValues;
 		errors?: FishFormErrors;
@@ -34,18 +36,39 @@
 		spawns?: { id: string; label: string }[];
 		/** A problem saving that isn't about one field. */
 		message?: Snippet;
+		/** The fish's id when editing, so the 3D preview matches the one on its page. */
+		seed?: string;
 	} = $props();
 
 	let pending = $state(false);
 	// A double tail fish always passes the gene on, so "carries" only applies to the others.
 	let doubleTail = $derived(values.double_tail);
 	const today = new Date().toISOString().slice(0, 10);
+
+	// The 3D preview follows the traits as they're picked.
+	let sex = $derived(values.sex);
+	let picked = $state<Partial<Record<TraitKind, string>>>({});
+	const preview = $derived({
+		sex,
+		tail_type: picked.tail_type ?? values.tail_type,
+		fin_length: picked.fin_length ?? values.fin_length,
+		color: picked.color ?? values.color,
+		pattern: picked.pattern ?? values.pattern,
+		double_tail: doubleTail
+	});
+	const pick = (event: Event) => {
+		const select = event.target;
+		if (select instanceof HTMLSelectElement && (TRAIT_KINDS as string[]).includes(select.name)) {
+			picked = { ...picked, [select.name]: select.value };
+		}
+	};
 </script>
 
 <form
 	method="POST"
 	{action}
 	class="flex max-w-2xl flex-col gap-6"
+	onchange={pick}
 	use:enhance={() => {
 		pending = true;
 		return async ({ update }) => {
@@ -80,7 +103,13 @@
 
 				<Field.Set>
 					<Field.Legend variant="label">Sex</Field.Legend>
-					<ChoiceGroup name="sex" value={values.sex} options={SEXES} class="grid-cols-3" />
+					<ChoiceGroup
+						name="sex"
+						value={values.sex}
+						options={SEXES}
+						onchange={(value) => (sex = value)}
+						class="grid-cols-3"
+					/>
 				</Field.Set>
 
 				{#if showStatus}
@@ -106,6 +135,13 @@
 		</Card.Header>
 		<Card.Content>
 			<Field.Group>
+				<Fish3D
+					traits={preview}
+					{seed}
+					label="3D preview of the traits picked"
+					class="aspect-[16/9] w-full rounded-lg"
+				/>
+
 				<div class="grid gap-x-4 gap-y-6 sm:grid-cols-2">
 					{#each TRAIT_KINDS as kind (kind)}
 						<Field.Field data-invalid={errors[kind] ? true : undefined}>

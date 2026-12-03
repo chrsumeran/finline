@@ -12,16 +12,19 @@
 		name,
 		value,
 		options,
+		onchange,
 		class: className
 	}: {
 		name: string;
 		value: string;
 		options: readonly { value: string; label: string; icon?: Component<{ class?: string; 'aria-hidden'?: 'true' }> }[];
+		/** Called with the new choice: radio cards don't send the form a change event. */
+		onchange?: (value: string) => void;
 		class?: string;
 	} = $props();
 </script>
 
-<RadioGroup.Root {name} {value} class={cn('grid gap-2', className)}>
+<RadioGroup.Root {name} {value} onValueChange={onchange} class={cn('grid gap-2', className)}>
 	{#each options as option (option.value)}
 		<!-- The chosen card gets a thicker teal edge too, so it doesn't rely on color alone. -->
 		<Field.Label

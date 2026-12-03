@@ -10,8 +10,10 @@
 	import SpawnList from '#lib/components/SpawnList.svelte';
 	import FishLoader from '#lib/components/FishLoader.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
+	import Fish3D from '#lib/components/Fish3D.svelte';
 	import FishPhoto from '#lib/components/FishPhoto.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
+	import Segmented from '#lib/components/Segmented.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
@@ -44,6 +46,8 @@
 	);
 	const and = new Intl.ListFormat('en', { type: 'conjunction' });
 	let marking = $state(false);
+	// The latest photo, or the fish in 3D from its traits. Kept while moving between fish.
+	let hero = $state<'photo' | '3d'>('photo');
 </script>
 
 <PageHeader title={fish.name} {eyebrow} back={{ href: '/fish', label: 'Fish' }}>
@@ -61,16 +65,34 @@
 
 <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
 	<div class="flex min-w-0 flex-col gap-6">
+		<div class="relative">
+			{#if latest && hero === 'photo'}
+				<!-- data-fish-hero: the photo you opened this fish from grows into this one. -->
+				<a
+					href="/fish/{fish.id}/photos/{latest.id}"
+					class="block rounded-xl"
+					aria-label="Latest photo, {formatDate(latest.takenAt, data.timeZone)}"
+					data-fish-hero
+				>
+					<FishPhoto src={latest.url} class="aspect-[4/3] w-full rounded-xl" loading="eager" />
+				</a>
+			{:else}
+				<Fish3D traits={fish} seed={fish.id} label="3D model of {fish.name}" class="aspect-[4/3] w-full rounded-xl" />
+			{/if}
+			{#if latest}
+				<Segmented
+					bind:value={hero}
+					options={[
+						{ value: 'photo', label: 'Photo' },
+						{ value: '3d', label: '3D' }
+					]}
+					label="Show"
+					class="absolute top-3 right-3 shadow-xs ring-1 ring-foreground/5"
+				/>
+			{/if}
+		</div>
+
 		{#if latest}
-			<!-- data-fish-hero: the photo you opened this fish from grows into this one. -->
-			<a
-				href="/fish/{fish.id}/photos/{latest.id}"
-				class="block rounded-xl"
-				aria-label="Latest photo, {formatDate(latest.takenAt, data.timeZone)}"
-				data-fish-hero
-			>
-				<FishPhoto src={latest.url} class="aspect-[4/3] w-full rounded-xl" loading="eager" />
-			</a>
 
 			<section aria-labelledby="photos-heading" class="flex flex-col gap-3">
 				<h2 id="photos-heading" class="font-semibold">

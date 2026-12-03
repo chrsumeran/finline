@@ -33,6 +33,7 @@
 		spawns={data.spawns}
 		submitLabel="Save changes"
 		cancelHref="/fish/{data.fish.id}"
+		seed={data.fish.id}
 		showStatus
 	>
 		{#snippet message()}
