@@ -182,6 +182,8 @@ export function buildStone(kind: StoneKind, seed: number, { materials }: BuildCo
 		colors.set([color.r, color.g, color.b], i * 3);
 	}
 	geometry.setAttribute('color', new BufferAttribute(colors, 3));
+	// Its bounds again, as fitted: picking skips a stone wherever the pointer misses them.
+	geometry.computeBoundingBox();
 	geometry.computeBoundingSphere();
 
 	const mesh = new Mesh(geometry, materials[style.material]);
