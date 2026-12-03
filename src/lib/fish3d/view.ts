@@ -1,16 +1,19 @@
 import {
 	DirectionalLight,
+	Euler,
 	Group,
+	Matrix4,
 	NeutralToneMapping,
 	PerspectiveCamera,
 	PMREMGenerator,
+	Quaternion,
 	Scene,
 	Vector3,
 	WebGLRenderer
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { dancePose, REACH, restingPose, type DancePose } from './dance.js';
+import { dancePose, restingPose, type DancePose } from './dance.js';
 import type { BettaLook } from './look.js';
 import { buildBetta, type Betta } from './model.js';
 
@@ -47,7 +50,8 @@ function createStage(
 		polar: [number, number];
 		animate(time: number): void;
 		rest(): void;
-		fit(): void;
+		/** Frames what's shown: still, when `reduced`, or moving. */
+		fit(reduced: boolean): void;
 		dispose(): void;
 	}
 ): Stage {
@@ -125,7 +129,7 @@ function setUpStage(
 				if (!width || !height) return;
 				renderer.setSize(width, height, false);
 				camera.aspect = width / height;
-				options.fit();
+				options.fit(reduced);
 				if (active && reduced) draw();
 			},
 			setActive(next) {
@@ -135,6 +139,7 @@ function setUpStage(
 			setReducedMotion(next) {
 				reduced = next;
 				controls.enableDamping = !next;
+				options.fit(reduced);
 				sync();
 			},
 			dispose() {
@@ -210,6 +215,34 @@ export function createBettaView(canvas: HTMLCanvasElement): BettaView {
 
 /** The female is a little smaller than the male. */
 const FEMALE_SIZE = 0.88;
+/** Seconds of the dance to look through when framing it: its lap, its rise and fall, and its
+ * widening each come round at least twice. */
+const WATCH = 60;
+/** Room to spare around the pair, for fins that flare past their size at rest. */
+const MARGIN = 1.05;
+
+/**
+ * A betta's rough outline within its box at rest, as shares of its half length, height and width:
+ * the nose, the fins above and below, and the tail fanned full height and width at the back. The
+ * box's corners would leave the pair needlessly small, as a betta's front corners are empty.
+ */
+const OUTLINE: [number, number, number][] = [
+	[1, 0, 0],
+	[0, 1, 0],
+	[0, -1, 0],
+	[0, 0, 1],
+	[0, 0, -1],
+	[-1, 1, 0],
+	[-1, -1, 0],
+	[-1, 0, 1],
+	[-1, 0, -1]
+];
+
+/** `count` evenly spaced values from `from` to `to`, leaving out `to` if `inclusive` is false. */
+function spread(from: number, to: number, count: number, inclusive = true) {
+	const step = (to - from) / (inclusive ? count - 1 : count);
+	return Array.from({ length: count }, (_, i) => from + step * i);
+}
 
 /**
  * A pair circling each other, seen from above at about 40°, so that when one passes in front of
@@ -219,6 +252,7 @@ const FEMALE_SIZE = 0.88;
 export function createPairView(canvas: HTMLCanvasElement): PairView {
 	let swimmers: { fish: Betta; holder: Group; close: number }[] = [];
 	let shown = '';
+	let still = false;
 	const place = (pose: (which: 0 | 1) => DancePose, time: number | null) => {
 		swimmers.forEach((swimmer, which) => {
 			const { position, yaw, pitch, roll, curve } = pose(which as 0 | 1);
@@ -233,25 +267,67 @@ export function createPairView(canvas: HTMLCanvasElement): PairView {
 		polar: [0.2, 0.36],
 		animate: (time) => place((which) => dancePose(time, which), time),
 		rest: () => place(restingPose, null),
-		fit: () => fit(),
+		fit: (reduced) => {
+			still = reduced;
+			fit();
+		},
 		dispose: () => clear()
 	});
 
-	// Fits the whole circle. At its left and right a fish heads toward or away from the camera, so
-	// it needs only its width to spare there; above and below, its height.
+	// Fits everywhere the pair swim, from any angle the camera can be turned to, so the frame stays
+	// the same while dragging and long fins still fit.
 	const fit = () => {
 		const { camera, controls } = stage;
-		const elevation = Math.asin(
-			Math.min(1, Math.max(0, camera.position.clone().sub(controls.target).normalize().y))
-		);
-		const across = REACH + 0.75;
-		// The near side of the circle is closer, so it looks bigger: more room below.
-		const up = REACH * Math.sin(elevation) + 1.45;
 		const { vertical, horizontal } = halfAngles(camera);
-		placeCamera(
-			stage,
-			Math.max(across / Math.tan(horizontal), up / Math.tan(vertical)) + REACH * Math.cos(elevation) * 0.35
-		);
+		const tanV = Math.tan(vertical);
+		const tanH = Math.tan(horizontal);
+		let distance = 0;
+		const lowest = Math.PI / 2 - controls.maxPolarAngle;
+		const highest = Math.PI / 2 - controls.minPolarAngle;
+		for (const elevation of spread(lowest, highest, 5)) {
+			for (const azimuth of spread(0, 2 * Math.PI, 12, false)) {
+				// The camera's view: toward it, to its right, and up on screen.
+				const flat = Math.cos(elevation);
+				const toward = new Vector3(Math.sin(azimuth) * flat, Math.sin(elevation), Math.cos(azimuth) * flat);
+				const right = new Vector3(Math.cos(azimuth), 0, -Math.sin(azimuth));
+				const up = toward.clone().cross(right);
+				for (const point of still ? reach.still : reach.moving) {
+					// Nearer points look bigger, so they need the camera further back.
+					const near = point.dot(toward);
+					distance = Math.max(
+						distance,
+						(Math.abs(point.dot(right)) * MARGIN) / tanH + near,
+						(Math.abs(point.dot(up)) * MARGIN) / tanV + near
+					);
+				}
+			}
+		}
+		if (distance) placeCamera(stage, distance);
+	};
+
+	// Each fish's outline, at moments through the dance, and as it rests.
+	let reach: { moving: Vector3[]; still: Vector3[] } = { moving: [], still: [] };
+	const measure = () => {
+		const moments: ((which: 0 | 1) => DancePose)[] = [];
+		for (let time = 0; time < WATCH; time += 0.25) moments.push((which) => dancePose(time, which));
+		reach = { moving: outlines(moments), still: outlines([restingPose]) };
+	};
+	const outlines = (poses: ((which: 0 | 1) => DancePose)[]) => {
+		const matrix = new Matrix4();
+		const turn = new Quaternion();
+		const points: Vector3[] = [];
+		for (const pose of poses) {
+			swimmers.forEach((swimmer, which) => {
+				const { position, yaw, pitch, roll } = pose(which as 0 | 1);
+				turn.setFromEuler(new Euler(roll, yaw, pitch, 'YXZ'));
+				matrix.compose(new Vector3(...position), turn, swimmer.holder.scale);
+				const { x, y, z } = swimmer.fish.size;
+				for (const [i, j, k] of OUTLINE) {
+					points.push(new Vector3((i * x) / 2, (j * y) / 2, (k * z) / 2).applyMatrix4(matrix));
+				}
+			});
+		}
+		return points;
 	};
 
 	const clear = () => {
@@ -281,6 +357,7 @@ export function createPairView(canvas: HTMLCanvasElement): PairView {
 				stage.scene.add(holder);
 				return { fish, holder, close };
 			});
+			measure();
 			fit();
 			stage.sync();
 		}
