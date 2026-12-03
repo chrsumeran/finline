@@ -1,6 +1,6 @@
 <script lang="ts">
 	import FishSimpleIcon from 'phosphor-svelte/lib/FishSimpleIcon';
-	import type { Attachment } from 'svelte/attachments';
+	import { fadeIn } from '#lib/photoFade.js';
 	import { cn } from '#lib/utils.js';
 
 	let {
@@ -22,20 +22,6 @@
 		/** Under the stand-in fish when there's no photo, where there's room: "No photo yet". */
 		emptyLabel?: string;
 	} = $props();
-
-	// The photo fades in over the grey frame once it has loaded, so a grid filling in doesn't
-	// flicker. Without JavaScript, or when it's already cached, it simply shows.
-	const fadeIn: Attachment<HTMLImageElement> = (img) => {
-		if (img.complete) return;
-		img.dataset.loading = '';
-		const show = () => delete img.dataset.loading;
-		img.addEventListener('load', show, { once: true });
-		img.addEventListener('error', show, { once: true });
-		return () => {
-			img.removeEventListener('load', show);
-			img.removeEventListener('error', show);
-		};
-	};
 </script>
 
 <!-- A grey frame with a hairline inside, so a pale fish keeps its edge on a white card. With no
