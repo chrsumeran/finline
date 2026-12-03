@@ -168,6 +168,7 @@ function halfAngles(camera: PerspectiveCamera) {
 /** One betta, seen from the side, a little in front and above. */
 export function createBettaView(canvas: HTMLCanvasElement): BettaView {
 	let fish: Betta | undefined;
+	let shown = '';
 	const stage: Stage = createStage(canvas, {
 		from: new Vector3(0.18, 0.12, 1).normalize(),
 		polar: [0.3, 0.7],
@@ -191,6 +192,10 @@ export function createBettaView(canvas: HTMLCanvasElement): BettaView {
 	return {
 		...stage.view,
 		show(look) {
+			// Reloaded page data brings the same fish again; building it anew would only stutter.
+			const key = JSON.stringify(look);
+			if (key === shown) return;
+			shown = key;
 			if (fish) {
 				stage.scene.remove(fish.group);
 				fish.dispose();
@@ -213,6 +218,7 @@ const FEMALE_SIZE = 0.88;
  */
 export function createPairView(canvas: HTMLCanvasElement): PairView {
 	let swimmers: { fish: Betta; holder: Group; close: number }[] = [];
+	let shown = '';
 	const place = (pose: (which: 0 | 1) => DancePose, time: number | null) => {
 		swimmers.forEach((swimmer, which) => {
 			const { position, yaw, pitch, roll, curve } = pose(which as 0 | 1);
@@ -259,6 +265,10 @@ export function createPairView(canvas: HTMLCanvasElement): PairView {
 	return {
 		...stage.view,
 		show(male, female) {
+			// Reloaded page data brings the same pair again; building them anew would only stutter.
+			const key = JSON.stringify([male, female]);
+			if (key === shown) return;
+			shown = key;
 			clear();
 			swimmers = [
 				{ look: male, size: 1, close: 0 },
