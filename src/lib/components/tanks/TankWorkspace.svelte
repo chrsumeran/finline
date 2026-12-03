@@ -33,7 +33,7 @@
 		type SculptMode,
 		type TankLayout
 	} from '#lib/tanks/layout.js';
-	import { duplicateItem, heaterSize, moveItem, removeItem, reshapeItem, resizeItem } from '#lib/tanks/placement.js';
+	import { duplicateItem, heaterSize, lockItem, moveItem, removeItem, reshapeItem, resizeItem } from '#lib/tanks/placement.js';
 	import type { TankEditor, ViewName } from '#lib/tanks3d/editor.js';
 
 	type Fish = BettaTraits & { id: string; name: string };
@@ -161,18 +161,21 @@
 		selected = item.id;
 	}
 
+	// A locked piece can be picked, copied and unlocked, and nothing else.
+	const movable = $derived(picked && !picked.locked ? picked : undefined);
+
 	function turn(by: number) {
-		if (!picked || spec(picked.kind).surface === 'glass') return;
-		commit(moveItem(layout, picked.id, { turn: picked.turn + by }), `turn:${picked.id}`, [picked.id]);
+		if (!movable || spec(movable.kind).surface === 'glass') return;
+		commit(moveItem(layout, movable.id, { turn: movable.turn + by }), `turn:${movable.id}`, [movable.id]);
 	}
 
 	function resize(size: number) {
-		if (!picked) return;
-		commit(resizeItem(layout, picked.id, size), `size:${picked.id}`, [picked.id]);
+		if (!movable) return;
+		commit(resizeItem(layout, movable.id, size), `size:${movable.id}`, [movable.id]);
 	}
 
 	function reshape() {
-		if (picked) commit(reshapeItem(layout, picked.id), undefined, [picked.id]);
+		if (movable) commit(reshapeItem(layout, movable.id), undefined, [movable.id]);
 	}
 
 	function duplicate() {
@@ -184,14 +187,19 @@
 	}
 
 	function remove() {
-		if (!picked) return;
-		commit(removeItem(layout, picked.id));
+		if (!movable) return;
+		commit(removeItem(layout, movable.id));
 		selected = null;
 	}
 
 	function nudge(right: number, up: number) {
-		if (!picked || !editor) return;
-		commit(editor.nudge(picked.id, right, up), `nudge:${picked.id}`);
+		if (!movable || !editor) return;
+		commit(editor.nudge(movable.id, right, up), `nudge:${movable.id}`);
+	}
+
+	function lock(id: string) {
+		const item = layout.items.find((one) => one.id === id);
+		if (item) commit(lockItem(layout, id, !item.locked));
 	}
 
 	const maxSize = $derived(picked?.kind === 'heater' ? heaterSize(layout, picked.x, picked.z) : SIZE_RANGE.max);
@@ -384,6 +392,7 @@
 			event.preventDefault();
 			remove();
 		} else if (key === 'r' || key === 'R') turn(event.shiftKey ? STEP : -STEP);
+		else if (key === 'l' || key === 'L') lock(picked.id);
 		else if (key === 's' || key === 'S') reshape();
 		else if (key === '[') resize(picked.size - 0.1);
 		else if (key === ']') resize(picked.size + 0.1);
@@ -410,7 +419,7 @@
 	}
 	const warnings = $derived(bettaChecks(layout, resident).filter((check) => check.status === 'warn').length);
 	const viewLabel = $derived(
-		`3D view of ${goodName}. Drag a piece to move it, or the background to turn the view. With a piece picked, the arrow keys move it, R turns it and Delete removes it.`
+		`3D view of ${goodName}. Drag a piece to move it, or the background to turn the view. With a piece picked, the arrow keys move it, R turns it, L locks it in place and Delete removes it.`
 	);
 </script>
 
@@ -544,6 +553,7 @@
 						onreshape={reshape}
 						onduplicate={duplicate}
 						ondelete={remove}
+						onlock={() => lock(picked.id)}
 					/>
 				</div>
 			{:else}
@@ -596,6 +606,7 @@
 							sculpting = false;
 							selected = next;
 						}}
+						onlock={lock}
 					/>
 				</Tabs.Content>
 				<Tabs.Content value="tank" class="px-4 pt-4 pb-6">

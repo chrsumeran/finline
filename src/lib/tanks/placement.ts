@@ -244,7 +244,7 @@ export function newItem(layout: TankLayout, kind: ItemKind, support?: PlacedItem
 	return seat(layout, { ...item, ...best, turn: Math.random() * Math.PI * 2 });
 }
 
-/** A copy of a piece, a little to the side, with a shape of its own. */
+/** A copy of a piece, a little to the side, with a shape of its own. The copy isn't locked, so it can be moved. */
 export function duplicateItem(layout: TankLayout, id: string): { layout: TankLayout; id: string } | undefined {
 	const item = layout.items.find((i) => i.id === id);
 	if (!item) return undefined;
@@ -253,6 +253,7 @@ export function duplicateItem(layout: TankLayout, id: string): { layout: TankLay
 	const support = !!spec(item.kind).support;
 	const offset = Math.max(2, reach(item) * (support ? 2 : 0.8));
 	let copy: PlacedItem = { ...item, id: newItemId(), seed: newSeed() };
+	delete copy.locked;
 	if (spec(item.kind).surface === 'glass') {
 		const pane = paneOf(layout, item);
 		copy = onPane(layout, copy, pane, (pane === 'back' ? item.x : item.z) + offset, item.y);
@@ -263,6 +264,23 @@ export function duplicateItem(layout: TankLayout, id: string): { layout: TankLay
 		copy = seat(layout, { ...copy, x: item.x + offset, z: item.z + offset * 0.3 });
 	}
 	return { layout: { ...layout, items: [...layout.items, copy] }, id: copy.id };
+}
+
+/**
+ * A piece locked where it is, or free to move again. A locked piece still goes along with what it
+ * rests on, and with the tank when the tank is resized.
+ */
+export function lockItem(layout: TankLayout, id: string, locked: boolean): TankLayout {
+	return {
+		...layout,
+		items: layout.items.map((item) => {
+			if (item.id !== id) return item;
+			if (locked) return { ...item, locked: true };
+			const free = { ...item };
+			delete free.locked;
+			return free;
+		})
+	};
 }
 
 /**

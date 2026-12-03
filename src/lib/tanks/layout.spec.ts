@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	compactLayout,
 	formatInches,
 	gallons,
 	heightAt,
@@ -132,5 +133,14 @@ describe('layoutSchema', () => {
 		expect(
 			layoutSchema.safeParse({ ...layout, substrate: { ...layout.substrate, heights: layout.substrate.heights.slice(1) } }).success
 		).toBe(false);
+	});
+
+	it('keeps a locked piece locked through a save', () => {
+		const item = { id: 'a', kind: 'lava_rock' as const, seed: 1, x: 0, y: 0, z: 0, turn: 0, size: 1 };
+		const layout = compactLayout({ ...valid(), items: [{ ...item, locked: true }, { ...item, id: 'b', locked: false }] });
+		const parsed = layoutSchema.parse(JSON.parse(JSON.stringify(layout)));
+		expect(parsed.items[0].locked).toBe(true);
+		// Unlocked is left out, rather than stored.
+		expect(parsed.items[1]).not.toHaveProperty('locked');
 	});
 });

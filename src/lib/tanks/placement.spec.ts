@@ -4,6 +4,7 @@ import { heightAt, innerSize, presetSize, sculptSubstrate, waterLevel, type Plac
 import {
 	descendants,
 	duplicateItem,
+	lockItem,
 	moveItem,
 	newItem,
 	onPane,
@@ -141,6 +142,13 @@ describe('adding pieces', () => {
 		expect(Math.hypot(copy.x, copy.z)).toBeGreaterThan(Math.max(w, d));
 	});
 
+	it('copies a locked piece unlocked, so the copy can be moved', () => {
+		const layout = { ...empty(), items: [seat(empty(), piece('seiryu_stone', { id: 'stone', locked: true }))] };
+		const result = duplicateItem(layout, 'stone')!;
+		expect(result.layout.items.find((i) => i.id === 'stone')?.locked).toBe(true);
+		expect(result.layout.items.find((i) => i.id === result.id)).not.toHaveProperty('locked');
+	});
+
 	it('keeps a glass piece on its pane however far it is pushed', () => {
 		const layout = empty();
 		const inner = innerSize(layout.size);
@@ -148,6 +156,29 @@ describe('adding pieces', () => {
 		expect(hammock.x).toBeLessThan(inner.width / 2);
 		expect(hammock.z).toBe(-inner.depth / 2);
 		expect(hammock.y).toBeLessThanOrEqual(waterLevel(layout.size) - 1);
+	});
+});
+
+describe('locking', () => {
+	it('locks a piece and frees it again, leaving the others as they were', () => {
+		const layout = { ...empty(), items: [piece('lava_rock', { id: 'rock' }), piece('river_stone', { id: 'stone' })] };
+		const locked = lockItem(layout, 'rock', true);
+		expect(locked.items[0].locked).toBe(true);
+		expect(locked.items[1]).toBe(layout.items[1]);
+		const freed = lockItem(locked, 'rock', false);
+		expect(freed.items[0]).not.toHaveProperty('locked');
+		expect(freed.items[0]).toEqual(layout.items[0]);
+	});
+
+	it('carries a locked piece along with what it rests on, and with the tank', () => {
+		const layout = empty();
+		const wood = seat(layout, piece('malaysian_driftwood', { id: 'wood' }));
+		const fern = piece('java_fern', { id: 'fern', x: 2, y: wood.y + 6, on: 'wood', locked: true });
+		const moved = moveItem({ ...layout, items: [wood, fern] }, 'wood', { x: 5 });
+		expect(moved.items.find((i) => i.id === 'fern')?.x).toBeCloseTo(7);
+		const resized = resizeTank({ ...layout, items: [piece('lava_rock', { id: 'rock', x: 10, locked: true })] }, '20', presetSize('20'));
+		expect(resized.items[0].x).toBeGreaterThan(10);
+		expect(resized.items[0].locked).toBe(true);
 	});
 });
 

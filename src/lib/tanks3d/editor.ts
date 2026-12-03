@@ -118,7 +118,8 @@ type Drag =
 	| { kind: 'pending'; id: string; pointer: number; start: Vector2; offset: Vector3; moved: boolean }
 	| { kind: 'turn'; id: string; pointer: number; start: number; turn: number }
 	| { kind: 'sculpt'; pointer: number; last: Vector3 | null }
-	| { kind: 'orbit'; pointer: number; start: Vector2 };
+	/** Turning the view; a click picks `piece`, a locked one, or nothing. */
+	| { kind: 'orbit'; pointer: number; start: Vector2; piece: string | null };
 
 /** What a piece is shaped by the water for: plants bend at the surface, a filter's air line leaves it. */
 const shapedByWater = (kind: ItemKind) => CATALOG[kind].category === 'plant' || kind === 'sponge_filter';
@@ -236,12 +237,17 @@ function setUp(canvas: HTMLCanvasElement, renderer: WebGLRenderer, initial: Tank
 	const knob = new Sprite(new SpriteMaterial({ map: knobTexture, depthTest: false, transparent: true }));
 	knob.renderOrder = 21;
 	knob.visible = false;
+	// In the knob's place on a locked piece: a padlock, as it can't be turned.
+	const lockTexture = lockPicture();
+	const lockMark = new Sprite(new SpriteMaterial({ map: lockTexture, depthTest: false, transparent: true }));
+	lockMark.renderOrder = 21;
+	lockMark.visible = false;
 	const brushGeometry = new RingGeometry(0.9, 1, 64);
 	const brush = new Mesh(brushGeometry, new MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.8, depthTest: false }));
 	brush.rotation.x = -Math.PI / 2;
 	brush.renderOrder = 22;
 	brush.visible = false;
-	scene.add(ring, hoverRing, knob, brush);
+	scene.add(ring, hoverRing, knob, lockMark, brush);
 
 	// ---------- State ----------
 	let layout = initial;
@@ -417,12 +423,12 @@ function setUp(canvas: HTMLCanvasElement, renderer: WebGLRenderer, initial: Tank
 		// `on` always given, so moving off wood onto the substrate clears it.
 		return { x: fitted.x, y: fitted.y, z: fitted.z, on: fitted.on } satisfies Partial<PlacedItem>;
 	};
-	/** Fits the pieces with these ids where they are, one after another. Returns whether any moved. */
+	/** Fits the pieces with these ids where they are, one after another. Locked pieces stay. Returns whether any moved. */
 	const fitPieces = (ids: Iterable<string>) => {
 		let moved = false;
 		for (const id of ids) {
 			const item = layout.items.find((one) => one.id === id);
-			if (!item || !grounded(item.kind)) continue;
+			if (!item || item.locked || !grounded(item.kind)) continue;
 			const spot = fitAt(item, item.x, item.z, { x: item.x, z: item.z });
 			const same =
 				Math.abs(spot.x - item.x) < 1e-3 &&
@@ -680,16 +686,25 @@ function setUp(canvas: HTMLCanvasElement, renderer: WebGLRenderer, initial: Tank
 		mark(ring, selected);
 		mark(hoverRing, hovered && hovered !== selected ? hovered : null);
 		const piece = selected ? pieces.get(selected) : undefined;
-		knob.visible = !!piece && tool.kind === 'select' && spec(piece.item.kind).surface !== 'glass';
-		if (piece && knob.visible) {
-			const radius = ring.scale.x;
+		const glass = !!piece && spec(piece.item.kind).surface === 'glass';
+		const locked = !!piece?.item.locked;
+		knob.visible = !!piece && tool.kind === 'select' && !glass && !locked;
+		lockMark.visible = !!piece && tool.kind === 'select' && locked;
+		const handle = knob.visible ? knob : lockMark.visible ? lockMark : null;
+		if (piece && handle) {
 			const size = clamp(Math.hypot(layout.size.width, layout.size.depth) / 30, 1.6, 4);
-			knob.scale.set(size, size, 1);
-			knob.position.set(
-				piece.item.x + Math.cos(piece.item.turn) * radius,
-				ring.position.y,
-				piece.item.z - Math.sin(piece.item.turn) * radius
-			);
+			handle.scale.set(size, size, 1);
+			if (glass) {
+				// On the ring, up and to one side.
+				handle.position.set(0.71, 0.71, 0).multiply(ring.scale).applyEuler(ring.rotation).add(ring.position);
+			} else {
+				const radius = ring.scale.x;
+				handle.position.set(
+					piece.item.x + Math.cos(piece.item.turn) * radius,
+					ring.position.y,
+					piece.item.z - Math.sin(piece.item.turn) * radius
+				);
+			}
 		}
 	};
 	const sendAnchor = () => {
@@ -862,8 +877,8 @@ function setUp(canvas: HTMLCanvasElement, renderer: WebGLRenderer, initial: Tank
 		out.width = 720;
 		out.height = 480;
 		const saved = { position: camera.position.clone(), aspect: camera.aspect, target: controls.target.clone() };
-		const marks = [ring.visible, hoverRing.visible, knob.visible, brush.visible];
-		ring.visible = hoverRing.visible = knob.visible = brush.visible = false;
+		const marks = [ring.visible, hoverRing.visible, knob.visible, lockMark.visible, brush.visible];
+		ring.visible = hoverRing.visible = knob.visible = lockMark.visible = brush.visible = false;
 		// The largest 3:2 box in the middle of the canvas, in device pixels.
 		const ratio = renderer.getPixelRatio();
 		const boxW = Math.min(canvas.width, (canvas.height * 3) / 2);
@@ -886,7 +901,7 @@ function setUp(canvas: HTMLCanvasElement, renderer: WebGLRenderer, initial: Tank
 		camera.position.copy(saved.position);
 		controls.target.copy(saved.target);
 		camera.lookAt(saved.target);
-		[ring.visible, hoverRing.visible, knob.visible, brush.visible] = marks;
+		[ring.visible, hoverRing.visible, knob.visible, lockMark.visible, brush.visible] = marks;
 		out.toBlob(
 			(blob) => {
 				if (blob && blob.type === 'image/webp') done(blob);
@@ -925,11 +940,11 @@ function setUp(canvas: HTMLCanvasElement, renderer: WebGLRenderer, initial: Tank
 			return;
 		}
 		const hit = pick(event);
-		if (hit) {
+		const item = hit ? pieces.get(hit.id)!.item : undefined;
+		if (hit && item && !item.locked) {
 			select(hit.id);
 			controls.enabled = false;
 			canvas.setPointerCapture(event.pointerId);
-			const item = pieces.get(hit.id)!.item;
 			drag = {
 				kind: 'pending',
 				id: hit.id,
@@ -940,7 +955,8 @@ function setUp(canvas: HTMLCanvasElement, renderer: WebGLRenderer, initial: Tank
 			};
 			return;
 		}
-		drag = { kind: 'orbit', pointer: event.pointerId, start: new Vector2(event.clientX, event.clientY) };
+		// A locked piece stays put: a click picks it, and a drag over it turns the view.
+		drag = { kind: 'orbit', pointer: event.pointerId, start: new Vector2(event.clientX, event.clientY), piece: hit?.id ?? null };
 	};
 
 	const angleTo = (item: PlacedItem, event: PointerEvent) => {
@@ -1023,7 +1039,7 @@ function setUp(canvas: HTMLCanvasElement, renderer: WebGLRenderer, initial: Tank
 		if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
 		canvas.style.cursor = '';
 		if (ended.kind === 'orbit') {
-			if (ended.start.distanceTo(new Vector2(event.clientX, event.clientY)) < 4) select(null);
+			if (ended.start.distanceTo(new Vector2(event.clientX, event.clientY)) < 4) select(ended.piece);
 			return;
 		}
 		if (ended.kind === 'pending' && !ended.moved) return;
@@ -1135,7 +1151,7 @@ function setUp(canvas: HTMLCanvasElement, renderer: WebGLRenderer, initial: Tank
 		},
 		nudge(id, right, up) {
 			const piece = pieces.get(id);
-			if (!piece) return layout;
+			if (!piece || piece.item.locked) return layout;
 			const item = piece.item;
 			const surface = spec(item.kind).surface;
 			// Away from the camera and to its right, along the floor.
@@ -1212,6 +1228,8 @@ function setUp(canvas: HTMLCanvasElement, renderer: WebGLRenderer, initial: Tank
 			hoverMaterial.dispose();
 			knobTexture.dispose();
 			knob.material.dispose();
+			lockTexture.dispose();
+			lockMark.material.dispose();
 			brushGeometry.dispose();
 			brush.material.dispose();
 			environment.dispose();
@@ -1248,8 +1266,8 @@ function trianglesOf(root: Object3D): Float32Array {
 	return new Float32Array(corners);
 }
 
-/** The handle for turning a piece: a white disc ringed in teal, with a turning arrow. */
-function knobPicture(): CanvasTexture {
+/** A white disc ringed in teal, with a mark drawn on it, as handles in the view are. */
+function badgePicture(mark: (context: CanvasRenderingContext2D, size: number) => void): CanvasTexture {
 	const size = 128;
 	const canvas = document.createElement('canvas');
 	canvas.width = canvas.height = size;
@@ -1261,19 +1279,50 @@ function knobPicture(): CanvasTexture {
 	context.lineWidth = 8;
 	context.strokeStyle = ACCENT;
 	context.stroke();
-	// A curved arrow.
-	context.lineWidth = 9;
-	context.lineCap = 'round';
-	context.beginPath();
-	context.arc(size / 2, size / 2, size * 0.22, -Math.PI * 0.85, Math.PI * 0.45);
-	context.stroke();
-	const tip = { x: size / 2 + Math.cos(Math.PI * 0.45) * size * 0.22, y: size / 2 + Math.sin(Math.PI * 0.45) * size * 0.22 };
-	context.beginPath();
-	context.moveTo(tip.x - 14, tip.y - 2);
-	context.lineTo(tip.x + 2, tip.y + 4);
-	context.lineTo(tip.x + 4, tip.y - 13);
-	context.stroke();
+	mark(context, size);
 	const texture = new CanvasTexture(canvas);
 	texture.colorSpace = SRGBColorSpace;
 	return texture;
+}
+
+/** The handle for turning a piece, with a turning arrow. */
+function knobPicture(): CanvasTexture {
+	return badgePicture((context, size) => {
+		context.lineWidth = 9;
+		context.lineCap = 'round';
+		context.beginPath();
+		context.arc(size / 2, size / 2, size * 0.22, -Math.PI * 0.85, Math.PI * 0.45);
+		context.stroke();
+		const tip = { x: size / 2 + Math.cos(Math.PI * 0.45) * size * 0.22, y: size / 2 + Math.sin(Math.PI * 0.45) * size * 0.22 };
+		context.beginPath();
+		context.moveTo(tip.x - 14, tip.y - 2);
+		context.lineTo(tip.x + 2, tip.y + 4);
+		context.lineTo(tip.x + 4, tip.y - 13);
+		context.stroke();
+	});
+}
+
+/** The mark on a locked piece, in place of the knob: a padlock. */
+function lockPicture(): CanvasTexture {
+	return badgePicture((context, size) => {
+		const middle = size / 2;
+		// The shackle, then the body with its keyhole.
+		context.lineWidth = 8;
+		context.lineCap = 'round';
+		context.beginPath();
+		context.moveTo(middle - 13, middle - 2);
+		context.lineTo(middle - 13, middle - 12);
+		context.arc(middle, middle - 12, 13, Math.PI, 0);
+		context.lineTo(middle + 13, middle - 2);
+		context.stroke();
+		context.fillStyle = ACCENT;
+		context.beginPath();
+		context.roundRect(middle - 22, middle - 4, 44, 32, 6);
+		context.fill();
+		context.fillStyle = '#ffffff';
+		context.beginPath();
+		context.arc(middle, middle + 9, 4.5, 0, Math.PI * 2);
+		context.fill();
+		context.fillRect(middle - 2, middle + 10, 4, 9);
+	});
 }

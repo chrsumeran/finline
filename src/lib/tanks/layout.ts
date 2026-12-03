@@ -79,6 +79,8 @@ export type PlacedItem = {
 	size: number;
 	/** What it rests on or is tied to, when that isn't the substrate. */
 	on?: string;
+	/** Kept where it is: it can't be moved, turned, resized or deleted until it's unlocked. */
+	locked?: boolean;
 };
 
 export type TankLayout = {
@@ -105,7 +107,8 @@ const itemSchema = z.object({
 	z: finite.min(-200).max(200),
 	turn: finite.min(-100).max(100),
 	size: finite.min(SIZE_RANGE.min).max(SIZE_RANGE.max),
-	on: z.string().regex(/^[\w-]{1,40}$/).optional()
+	on: z.string().regex(/^[\w-]{1,40}$/).optional(),
+	locked: z.boolean().optional()
 });
 
 const sizeSchema = z.object({
@@ -364,18 +367,19 @@ export function newSeed(): number {
 	return Math.floor(Math.random() * 2 ** 31);
 }
 
-/** Rounds what's stored, so saved layouts stay small. */
+/** Rounds what's stored, and leaves out what's unset, so saved layouts stay small. */
 export function compactLayout(layout: TankLayout): TankLayout {
 	return {
 		...layout,
 		substrate: { ...layout.substrate, heights: layout.substrate.heights.map((h) => round(h, 1)) },
-		items: layout.items.map((item) => ({
+		items: layout.items.map(({ locked, ...item }) => ({
 			...item,
 			x: round(item.x, 2),
 			y: round(item.y, 2),
 			z: round(item.z, 2),
 			turn: round(item.turn, 3),
-			size: round(item.size, 3)
+			size: round(item.size, 3),
+			...(locked ? { locked } : {})
 		}))
 	};
 }
