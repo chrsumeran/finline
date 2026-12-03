@@ -1,4 +1,5 @@
 <script lang="ts">
+	import DatePicker from '#lib/components/DatePicker.svelte';
 	import { onDestroy } from 'svelte';
 	import { goto } from '$app/navigation';
 	import CameraIcon from 'phosphor-svelte/lib/CameraIcon';
@@ -11,7 +12,6 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Field from '#lib/components/ui/field/index.js';
-	import { Input } from '#lib/components/ui/input/index.js';
 	import { newPhotoPath, PHOTO_BUCKET, PHOTO_TIPS, resizePhoto, takenAtFromDay, toDateInput } from '#lib/photos.js';
 	import { supabaseBrowser } from '#lib/supabase.js';
 	import type { PageProps } from './$types';
@@ -137,7 +137,7 @@
 
 		<Field.Field class="sm:max-w-56">
 			<Field.Label for="taken-on">Taken on</Field.Label>
-			<Input id="taken-on" type="date" max={today} bind:value={takenOn} required />
+			<DatePicker id="taken-on" max={today} bind:value={takenOn} />
 		</Field.Field>
 
 		<div class="flex flex-col-reverse gap-3 sm:flex-row">

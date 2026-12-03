@@ -1,4 +1,5 @@
 <script lang="ts">
+	import DatePicker from './DatePicker.svelte';
 	import type { Snippet } from 'svelte';
 	import { enhance } from '$app/forms';
 	import Fish3D from './Fish3D.svelte';
@@ -222,13 +223,12 @@
 
 				<Field.Field data-invalid={errors.birth_date ? true : undefined}>
 					<Field.Label for="birth_date">Birth date</Field.Label>
-					<Input
+					<DatePicker
 						id="birth_date"
 						name="birth_date"
-						type="date"
 						max={today}
 						value={values.birth_date}
-						class="w-full sm:w-56"
+						class="sm:w-56"
 						aria-invalid={errors.birth_date ? true : undefined}
 					/>
 					{#if errors.birth_date}<Field.Error>{errors.birth_date}</Field.Error>{/if}

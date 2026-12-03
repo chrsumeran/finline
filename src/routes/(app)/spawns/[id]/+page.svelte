@@ -1,4 +1,5 @@
 <script lang="ts">
+	import DatePicker from '#lib/components/DatePicker.svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import ArrowCounterClockwiseIcon from 'phosphor-svelte/lib/ArrowCounterClockwiseIcon';
 	import CaretRightIcon from 'phosphor-svelte/lib/CaretRightIcon';
@@ -151,15 +152,13 @@
 								{#if next.date}
 									<Field.Field data-invalid={form?.dayError ? true : undefined} class="sm:w-auto">
 										<Field.Label for="day">{DATE_LABELS[next.date]}</Field.Label>
-										<Input
+										<DatePicker
 											id="day"
 											name="day"
-											type="date"
 											value={form?.day ?? today}
 											min={earliestDay(spawn, next.date)}
 											max={today}
-											required
-											class="w-full sm:w-44"
+											class="sm:w-44"
 											aria-invalid={form?.dayError ? true : undefined}
 											aria-describedby={form?.dayError ? 'day-error' : undefined}
 										/>
@@ -330,15 +329,13 @@
 			<div class="flex flex-wrap items-end gap-4">
 				<Field.Field data-invalid={form?.maleError ? true : undefined} class="sm:w-auto">
 					<Field.Label for="male-day">Male removed on</Field.Label>
-					<Input
+					<DatePicker
 						id="male-day"
 						name="day"
-						type="date"
 						value={form?.maleDay ?? today}
 						min={spawn.spawned_on}
 						max={today}
-						required
-						class="w-full sm:w-44"
+						class="sm:w-44"
 						aria-invalid={form?.maleError ? true : undefined}
 						aria-describedby="male-hint{form?.maleError ? ' male-error' : ''}"
 					/>
